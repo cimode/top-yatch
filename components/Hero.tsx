@@ -18,7 +18,7 @@ const SERVICES: {
   {
     icon: Anchor,
     title: "Yacht Charters",
-    line: "Nine yachts from $1,000 — captain & crew included, up to 13 guests.",
+    line: "Charters from $1,000 — captain & crew included, up to 13 guests.",
     href: "/#yachts",
   },
   {

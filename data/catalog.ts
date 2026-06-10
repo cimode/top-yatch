@@ -60,8 +60,16 @@ const STANDARD_INCLUSIONS = [
   "Dock fees",
 ];
 
-/** Placeholder slots — swap for real photo paths per yacht. */
-const placeholders = (n: number) => Array<string>(n).fill("");
+/**
+ * Build the public image paths for a yacht's photo folder.
+ * Photos live in /public/yates/<FOLDER>/<FOLDER>-<name>.webp.
+ * The FIRST entry must always be the "completo" exterior shot — it
+ * leads the carousel on cards and detail pages.
+ * Yachts with no folder yet get an empty array and are hidden from the
+ * site (see VISIBLE_YACHTS); add their photos here to bring them back.
+ */
+const imgs = (folder: string, names: string[]): string[] =>
+  names.map((n) => `/yates/${folder}/${folder}-${n}.webp`);
 
 export const YACHTS: Yacht[] = [
   {
@@ -75,7 +83,7 @@ export const YACHTS: Yacht[] = [
     included: STANDARD_INCLUSIONS,
     maxGuests: 13,
     minHours: 4,
-    images: placeholders(4),
+    images: imgs("MAXUM-50FT", ["completo", "comedor", "lounge"]),
   },
   {
     slug: "silverton-45",
@@ -88,7 +96,7 @@ export const YACHTS: Yacht[] = [
     included: STANDARD_INCLUSIONS,
     maxGuests: 13,
     minHours: 4,
-    images: placeholders(4),
+    images: imgs("SILVERTON-45FT", ["completo", "salon", "timon"]),
   },
   {
     slug: "sea-ray-52",
@@ -101,7 +109,7 @@ export const YACHTS: Yacht[] = [
     included: STANDARD_INCLUSIONS,
     maxGuests: 13,
     minHours: 4,
-    images: placeholders(4),
+    images: imgs("SEA-RAY-52FT", ["completo", "salon", "timon"]),
   },
   {
     slug: "viking-55",
@@ -114,7 +122,7 @@ export const YACHTS: Yacht[] = [
     included: STANDARD_INCLUSIONS,
     maxGuests: 13,
     minHours: 4,
-    images: placeholders(4),
+    images: imgs("VIKING-55FT", ["completo", "camarote", "timon"]),
   },
   {
     slug: "azimut-60",
@@ -127,7 +135,7 @@ export const YACHTS: Yacht[] = [
     included: STANDARD_INCLUSIONS,
     maxGuests: 13,
     minHours: 4,
-    images: placeholders(5),
+    images: imgs("AZIMUT-60FT", ["completo", "cubierta", "lounge"]),
     note: "Pink edition available on request.",
   },
   {
@@ -141,7 +149,7 @@ export const YACHTS: Yacht[] = [
     included: STANDARD_INCLUSIONS,
     maxGuests: 13,
     minHours: 4,
-    images: placeholders(4),
+    images: imgs("SEA-RAY-54FT", ["completo", "cubierta", "jacuzzi"]),
   },
   {
     slug: "aicon-68",
@@ -154,7 +162,7 @@ export const YACHTS: Yacht[] = [
     included: STANDARD_INCLUSIONS,
     maxGuests: 13,
     minHours: 4,
-    images: placeholders(5),
+    images: [], // no photos yet — hidden until added
   },
   {
     slug: "azimut-90",
@@ -167,7 +175,7 @@ export const YACHTS: Yacht[] = [
     included: STANDARD_INCLUSIONS,
     maxGuests: 13,
     minHours: 4,
-    images: placeholders(5),
+    images: [], // no photos yet — hidden until added
   },
   {
     slug: "azimut-100",
@@ -180,9 +188,19 @@ export const YACHTS: Yacht[] = [
     included: STANDARD_INCLUSIONS,
     maxGuests: 13,
     minHours: 4,
-    images: placeholders(6),
+    images: imgs("AZIMUT-100FT", ["completo", "salon", "comedor"]),
   },
 ];
+
+/**
+ * Yachts shown on the site — only those with at least one photo.
+ * The grid, sort, routing, and counts all read from this, so a yacht
+ * without images simply disappears (and its detail route 404s) until
+ * photos are added to its `images` array above.
+ */
+export const VISIBLE_YACHTS: Yacht[] = YACHTS.filter(
+  (y) => y.images.length > 0,
+);
 
 export const EXPERIENCES: Experience[] = [
   {
@@ -266,8 +284,9 @@ export const FAQS: { q: string; a: string }[] = [
 
 /* ---- Lookups ---- */
 
+/** Looks up a *visible* yacht (one with photos); hidden ones 404. */
 export function getYacht(slug: string): Yacht | undefined {
-  return YACHTS.find((y) => y.slug === slug);
+  return VISIBLE_YACHTS.find((y) => y.slug === slug);
 }
 
 export function formatPrice(usd: number): string {

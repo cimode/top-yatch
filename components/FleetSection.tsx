@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { OCCASIONS, YACHTS } from "@/data/catalog";
+import { OCCASIONS, VISIBLE_YACHTS } from "@/data/catalog";
 import SectionHead from "@/components/SectionHead";
 import YachtCard from "@/components/YachtCard";
 import Reveal from "@/components/Reveal";
@@ -12,8 +12,8 @@ export default function FleetSection() {
   const [sort, setSort] = useState<Sort>("featured");
 
   const fleet = useMemo(() => {
-    if (sort === "featured") return YACHTS;
-    return [...YACHTS].sort((a, b) =>
+    if (sort === "featured") return VISIBLE_YACHTS;
+    return [...VISIBLE_YACHTS].sort((a, b) =>
       sort === "price-asc" ? a.price4h - b.price4h : b.price4h - a.price4h,
     );
   }, [sort]);
@@ -26,7 +26,7 @@ export default function FleetSection() {
             <SectionHead
               over="The Fleet"
               title="Choose your yacht"
-              sub="Nine yachts, each chartered with captain, mate, fuel, and everything aboard. Four-hour minimum — the day is yours from there."
+              sub="Each chartered with captain, mate, fuel, and everything aboard. Four-hour minimum — the day is yours from there."
             />
             <label className="mb-14 flex items-center gap-3 font-sans text-[0.6875rem] font-medium tracking-[0.2em] text-plum-200 uppercase">
               Sort

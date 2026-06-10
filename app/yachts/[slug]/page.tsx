@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Clock, MapPin, Users } from "lucide-react";
-import { formatPrice, getYacht, YACHTS } from "@/data/catalog";
+import { formatPrice, getYacht, VISIBLE_YACHTS } from "@/data/catalog";
 import { yachtWaLink } from "@/lib/whatsapp";
 import Navbar from "@/components/Navbar";
 import ContactFooter from "@/components/ContactFooter";
@@ -15,7 +15,7 @@ interface Props {
 }
 
 export function generateStaticParams() {
-  return YACHTS.map((y) => ({ slug: y.slug }));
+  return VISIBLE_YACHTS.map((y) => ({ slug: y.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -90,6 +90,7 @@ export default async function YachtDetailPage({ params }: Props) {
             name={`${yacht.name} ${yacht.lengthFt} ft`}
             aspect="aspect-[4/5] sm:aspect-[3/2] lg:aspect-[16/10]"
             rounded="rounded-[24px]"
+            sizes="(min-width: 1240px) 1176px, 100vw"
             eager
           />
 

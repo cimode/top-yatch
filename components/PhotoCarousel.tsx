@@ -21,6 +21,7 @@ export default function PhotoCarousel({
   eager = false,
   fill = false,
   dotsTop = false,
+  sizes = "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw",
 }: {
   images: string[];
   name: string;
@@ -31,6 +32,8 @@ export default function PhotoCarousel({
   fill?: boolean;
   /** Move the dots to the top-right — for cards with overlay content. */
   dotsTop?: boolean;
+  /** Responsive sizes hint — tune per context (cards vs full-width hero). */
+  sizes?: string;
 }) {
   const [index, setIndex] = useState(0);
   const touchX = useRef<number | null>(null);
@@ -87,7 +90,7 @@ export default function PhotoCarousel({
                 src={src}
                 alt={`${name} — photo ${i + 1} of ${count}`}
                 fill
-                sizes="(max-width: 768px) 100vw, 50vw"
+                sizes={sizes}
                 className="object-cover"
                 priority={eager && i === 0}
                 loading={eager && i === 0 ? undefined : "lazy"}
