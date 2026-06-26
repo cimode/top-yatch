@@ -34,21 +34,21 @@ export default function YachtCard({ yacht }: { yacht: Yacht }) {
       />
 
       {/* Length chip */}
-      <span className="pointer-events-none absolute top-4 left-4 z-[3] rounded-full bg-plum-950/55 px-3.5 py-1.5 font-sans text-[10px] font-medium tracking-[0.2em] text-gold-300 uppercase ring-1 ring-gold-300/25 backdrop-blur-md">
+      <span className="pointer-events-none absolute top-3 left-3 z-[3] rounded-full bg-plum-950/55 px-3 py-1.5 font-sans text-[10px] font-medium tracking-[0.2em] text-gold-300 uppercase ring-1 ring-gold-300/25 backdrop-blur-md sm:top-4 sm:left-4 sm:px-3.5">
         {yacht.lengthFt} ft
       </span>
 
       {/* Overlay content */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] p-6">
-        <h3 className="font-display text-3xl font-medium tracking-tight text-ivory-50">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] p-4 sm:p-6">
+        <h3 className="font-display text-xl font-medium tracking-tight text-ivory-50 sm:text-3xl">
           {yacht.name}
         </h3>
-        <p className="mt-1 line-clamp-1 text-sm text-plum-200">{yacht.tagline}</p>
+        <p className="mt-1 line-clamp-1 text-xs text-plum-200 sm:text-sm">{yacht.tagline}</p>
 
-        <div className="mt-4 flex items-end justify-between gap-3 border-t border-white/10 pt-4">
+        <div className="mt-3 flex items-end justify-between gap-2 border-t border-white/10 pt-3 sm:mt-4 sm:gap-3 sm:pt-4">
           <p className="leading-none">
             <span className="ty-overline block text-[9px] text-plum-200">4-hour charter</span>
-            <span className="font-display mt-1.5 block text-2xl font-semibold text-gold-400">
+            <span className="font-display mt-1.5 block text-xl font-semibold text-gold-400 sm:text-2xl">
               {formatPrice(yacht.price4h)}
             </span>
           </p>

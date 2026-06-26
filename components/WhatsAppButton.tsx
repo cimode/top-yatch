@@ -11,15 +11,21 @@ export function WhatsAppIcon({ className = "h-4 w-4" }: { className?: string }) 
 
 /**
  * The booking CTA — WhatsApp green is reserved for these buttons only.
- * Dark plum text keeps AA contrast on the bright green.
+ * Dark plum text keeps AA contrast on the bright green. Renders an
+ * anchor when given an `href`, or a button when given an `onClick`
+ * (used to open the booking modal before continuing to WhatsApp).
  */
 export default function WhatsAppButton({
   href,
+  onClick,
+  type = "button",
   children,
   size = "md",
   className = "",
 }: {
-  href: string;
+  href?: string;
+  onClick?: () => void;
+  type?: "button" | "submit";
   children: ReactNode;
   size?: "sm" | "md" | "lg";
   className?: string;
@@ -29,15 +35,24 @@ export default function WhatsAppButton({
     md: "px-7 py-3 text-[0.8125rem]",
     lg: "px-10 py-4 text-sm tracking-[0.2em]",
   };
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={`inline-flex cursor-pointer items-center justify-center gap-2.5 rounded-full bg-whatsapp font-sans font-medium uppercase tracking-[0.16em] whitespace-nowrap text-plum-950 transition-colors duration-200 hover:bg-[#3ee27c] active:translate-y-px ${sizes[size]} ${className}`}
-    >
+  const cls = `inline-flex cursor-pointer items-center justify-center gap-2.5 rounded-full bg-whatsapp font-sans font-medium uppercase tracking-[0.16em] whitespace-nowrap text-plum-950 transition-colors duration-200 hover:bg-[#3ee27c] active:translate-y-px ${sizes[size]} ${className}`;
+  const inner = (
+    <>
       <WhatsAppIcon className={size === "lg" ? "h-5 w-5" : "h-4 w-4"} />
       {children}
-    </a>
+    </>
+  );
+
+  if (href) {
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>
+        {inner}
+      </a>
+    );
+  }
+  return (
+    <button type={type} onClick={onClick} className={cls}>
+      {inner}
+    </button>
   );
 }

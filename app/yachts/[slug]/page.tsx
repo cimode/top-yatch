@@ -2,25 +2,31 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Clock, MapPin, Users } from "lucide-react";
-import { formatPrice, getYacht, VISIBLE_YACHTS } from "@/data/catalog";
-import { yachtWaLink } from "@/lib/whatsapp";
+import { DEFAULT_LOCATION, formatPrice } from "@/data/catalog";
+import { getVisibleYachts, getYachtBySlug } from "@/lib/yachts";
 import Navbar from "@/components/Navbar";
 import ContactFooter from "@/components/ContactFooter";
 import PhotoCarousel from "@/components/PhotoCarousel";
-import WhatsAppButton, { WhatsAppIcon } from "@/components/WhatsAppButton";
+import BookYachtButton from "@/components/BookYachtButton";
 import GoldRule from "@/components/GoldRule";
 
 interface Props {
   params: Promise<{ slug: string }>;
 }
 
-export function generateStaticParams() {
-  return VISIBLE_YACHTS.map((y) => ({ slug: y.slug }));
+/** Re-pull the catalog from Brevo at most every 10 minutes. */
+export const revalidate = 600;
+/** Allow yachts added in Brevo (not pre-rendered) to render on demand. */
+export const dynamicParams = true;
+
+export async function generateStaticParams() {
+  const yachts = await getVisibleYachts();
+  return yachts.map((y) => ({ slug: y.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const yacht = getYacht(slug);
+  const yacht = await getYachtBySlug(slug);
   if (!yacht) return {};
   return {
     title: `${yacht.name} ${yacht.lengthFt} ft — Top Yacht Rentals LLC`,
@@ -30,13 +36,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function YachtDetailPage({ params }: Props) {
   const { slug } = await params;
-  const yacht = getYacht(slug);
+  const yacht = await getYachtBySlug(slug);
   if (!yacht) notFound();
 
   const facts = [
     { icon: Users, k: "Guests", v: `Up to ${yacht.maxGuests}` },
     { icon: Clock, k: "Minimum", v: `${yacht.minHours} hours` },
-    { icon: MapPin, k: "Location", v: "Miami, FL" },
+    { icon: MapPin, k: "Location", v: yacht.location ?? DEFAULT_LOCATION },
   ];
 
   return (
@@ -72,15 +78,7 @@ export default async function YachtDetailPage({ params }: Props) {
                 </span>
               </span>
               {/* Quick WhatsApp — icon-only, beside the price */}
-              <a
-                href={yachtWaLink(yacht)}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Book ${yacht.name} on WhatsApp`}
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-whatsapp/60 text-whatsapp transition-colors duration-200 hover:bg-whatsapp hover:text-plum-950"
-              >
-                <WhatsAppIcon className="h-5 w-5" />
-              </a>
+              <BookYachtButton yacht={yacht} variant="icon" />
             </div>
           </div>
 
@@ -154,13 +152,14 @@ export default async function YachtDetailPage({ params }: Props) {
                   us your date and we&apos;ll confirm availability within the
                   day.
                 </p>
-                <WhatsAppButton
-                  href={yachtWaLink(yacht)}
+                <BookYachtButton
+                  yacht={yacht}
+                  variant="cta"
                   size="lg"
                   className="mt-7 w-full"
                 >
                   Book this Yacht
-                </WhatsAppButton>
+                </BookYachtButton>
                 <p className="mt-4 text-center text-xs tracking-[0.06em] text-plum-200">
                   Replies in minutes · {yacht.minHours}-hour minimum · Miami
                 </p>

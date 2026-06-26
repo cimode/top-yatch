@@ -119,3 +119,121 @@ body {
   border: 1px solid rgba(238, 206, 140, 0.16);
   pointer-events: none;
 }
+
+/* ============================================================
+   Clients carousel — infinite 3D coverflow strip.
+   Two identical photo copies drift left→right inside one flex
+   track. Hovering a photo pauses the strip, enlarges that photo,
+   and fans its neighbours in 3D ( \ | / ). See ClientsCarousel.tsx.
+   ============================================================ */
+
+@keyframes ty-marquee {
+  /* Start one full copy to the left, then slide back to 0 → the
+     content drifts toward the right. With two identical copies and a
+     uniform trailing margin on EVERY card, translateX(-50%) equals
+     exactly one copy (incl. its gap), so the loop seam is pixel-
+     identical and invisible. */
+  from { transform: translateX(-50%); }
+  to   { transform: translateX(0); }
+}
+
+.ty-clients__viewport {
+  position: relative;
+  /* `clip` (not `hidden`) so overflow-y can stay `visible` — `hidden`
+     would coerce the other axis to `auto` and crop the hover shadow. */
+  overflow-x: clip;
+  overflow-y: visible;
+  /* Fade the strip into the page at both edges. */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+
+.ty-clients__track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: ty-marquee 60s linear infinite;
+}
+
+/* Pause the scroll on hover / keyboard focus / latched JS flag. Driven
+   from the STATIC viewport (the moving track hit-tests unreliably). The
+   per-card scale/tilt are transitions on a different element, so the
+   coverflow still animates while the strip is frozen. */
+.ty-clients__viewport:hover .ty-clients__track,
+.ty-clients__viewport:focus-within .ty-clients__track,
+.ty-clients__track[data-paused="true"] {
+  animation-play-state: paused;
+}
+
+.ty-clients__item {
+  flex: 0 0 auto;
+  margin-right: 1.25rem; /* uniform trailing gap → keeps the -50% seam exact */
+  perspective: 1400px;   /* 3D depth for the inner card's tilt */
+}
+
+.ty-clients__card {
+  transform: rotateY(0) scale(1);
+  transform-origin: center center;
+  transition: transform 0.45s var(--ease-luxe);
+  backface-visibility: hidden;
+}
+
+/* The image itself carries the lift shadow so it hugs the rounded photo
+   (not the taller card that also holds the @handle caption). */
+.ty-clients__photo {
+  transition: box-shadow 0.45s var(--ease-luxe);
+}
+
+/* Hovered photo: upright, larger, lifted (the "|"). */
+.ty-clients__item:hover .ty-clients__card {
+  transform: scale(1.12);
+  z-index: 3;
+}
+.ty-clients__item:hover .ty-clients__photo {
+  box-shadow: var(--shadow-dark-md);
+}
+
+/* Right neighbour leans like "/". */
+.ty-clients__item:hover + .ty-clients__item .ty-clients__card {
+  transform: rotateY(-18deg) scale(1);
+  transform-origin: left center;
+  z-index: 2;
+}
+
+/* Left neighbour leans like "\" — :has(+ :hover) targets the previous item. */
+.ty-clients__item:has(+ .ty-clients__item:hover) .ty-clients__card {
+  transform: rotateY(18deg) scale(1);
+  transform-origin: right center;
+  z-index: 2;
+}
+
+/* Reduced motion: no auto-scroll, no tilt; allow manual scroll. */
+@media (prefers-reduced-motion: reduce) {
+  .ty-clients__track {
+    animation: none;
+    transform: none;
+  }
+  .ty-clients__card {
+    transition: none;
+  }
+  .ty-clients__viewport {
+    overflow-x: auto;
+  }
+}
+
+/* Touch / no true hover: drop the fan so a tap can't leave a card stuck
+   scaled or tilted; give a native flick-scroll filmstrip instead. */
+@media (hover: none), (pointer: coarse) {
+  .ty-clients__item:hover .ty-clients__card,
+  .ty-clients__item:hover + .ty-clients__item .ty-clients__card,
+  .ty-clients__item:has(+ .ty-clients__item:hover) .ty-clients__card {
+    transform: none;
+  }
+  .ty-clients__item:hover .ty-clients__photo {
+    box-shadow: none;
+  }
+  .ty-clients__viewport {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}

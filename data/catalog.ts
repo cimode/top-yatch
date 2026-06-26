@@ -17,12 +17,17 @@ export interface Yacht {
   included: string[];
   maxGuests: number;
   minHours: number;
-  /** Replace with real photo URLs (e.g. "/yachts/azimut-100/1.jpg")
-      dropped into /public. Empty strings render branded placeholders. */
+  /** Home port / pickup area. Defaults to Miami when unset. */
+  location?: string;
+  /** Photo URLs — local paths under /public (e.g. "/yates/.../x.webp")
+      or absolute URLs (e.g. Vercel Blob). Empty array → branded placeholder. */
   images: string[];
   /** Optional flourish shown on the detail page. */
   note?: string;
 }
+
+/** Fallback home port shown when a yacht has no explicit location. */
+export const DEFAULT_LOCATION = "Miami, FL";
 
 export interface Experience {
   slug: string;
@@ -259,6 +264,20 @@ export const OCCASIONS = [
   "Corporate Events",
   "Family Trips",
   "World Cup 2026",
+];
+
+/**
+ * Default "Top Clients" gallery — the happy-guests strip on the home page.
+ * Editable from /admin (stored in Brevo); these local /public photos are
+ * the fallback shown when nothing has been set there yet.
+ */
+export const TOP_CLIENT_PHOTOS: string[] = [
+  "/top_clients/annuel.webp",
+  "/top_clients/bbaby.webp",
+  "/top_clients/camilo.webp",
+  "/top_clients/duelogroup.webp",
+  "/top_clients/leonard_williams.webp",
+  "/top_clients/pdiddy.webp",
 ];
 
 export const FAQS: { q: string; a: string }[] = [

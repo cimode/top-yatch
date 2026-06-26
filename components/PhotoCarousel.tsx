@@ -36,8 +36,14 @@ export default function PhotoCarousel({
   sizes?: string;
 }) {
   const [index, setIndex] = useState(0);
+  const [failed, setFailed] = useState<Set<number>>(new Set());
   const touchX = useRef<number | null>(null);
   const count = Math.max(images.length, 1);
+
+  /** Remote photos (Blob, pasted URLs) bypass the Next optimizer — the
+      browser loads them directly, so the server never proxies arbitrary
+      hosts. Local /public paths are still optimized. */
+  const isRemote = (src: string) => /^https?:\/\//i.test(src);
 
   const go = useCallback(
     (next: number) => setIndex(((next % count) + count) % count),
@@ -85,7 +91,7 @@ export default function PhotoCarousel({
             className="relative h-full w-full shrink-0"
             aria-hidden={i !== index}
           >
-            {src ? (
+            {src && !failed.has(i) ? (
               <Image
                 src={src}
                 alt={`${name} — photo ${i + 1} of ${count}`}
@@ -94,6 +100,14 @@ export default function PhotoCarousel({
                 className="object-cover"
                 priority={eager && i === 0}
                 loading={eager && i === 0 ? undefined : "lazy"}
+                unoptimized={isRemote(src)}
+                onError={() =>
+                  setFailed((prev) => {
+                    const next = new Set(prev);
+                    next.add(i);
+                    return next;
+                  })
+                }
               />
             ) : (
               /* Branded placeholder — dusk plum frame, gold inner rule */

@@ -17,8 +17,9 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# env files
+# env files (keep the .env.example template tracked)
 .env*
+!.env.example
 
 # typescript
 *.tsbuildinfo

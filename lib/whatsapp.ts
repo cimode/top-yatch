@@ -12,6 +12,54 @@ export function yachtWaLink(yacht: Yacht): string {
   );
 }
 
+/** Details collected in the booking modal before opening WhatsApp. */
+export interface BookingDetails {
+  name: string;
+  email: string;
+  /** Full E.164 phone, e.g. "+573001234567" (may be empty). */
+  phone: string;
+  /** ISO date ("YYYY-MM-DD") straight from the <input type="date">. */
+  date: string;
+}
+
+/** Turns the date input value into a human label (e.g. "Saturday, July 4, 2026"). */
+function formatBookingDate(iso: string): string {
+  // Parse at local noon so the displayed day never shifts across time zones.
+  const d = new Date(`${iso}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("en-US", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
+
+/**
+ * Booking message that bundles the visitor's details with the selected
+ * yacht. `*…*` renders as bold in WhatsApp, so the labels stand out.
+ */
+export function yachtBookingWaLink(
+  yacht: Yacht,
+  details: BookingDetails,
+): string {
+  return waLink(
+    [
+      "Hi Top Yacht Rentals! I'd like to book a charter 🛥️",
+      "",
+      `*Yacht:* ${yacht.name} (${yacht.lengthFt} ft)`,
+      `*Rate:* ${formatPrice(yacht.price4h)} for 4 hours`,
+      `*Preferred date:* ${formatBookingDate(details.date)}`,
+      "",
+      `*Name:* ${details.name}`,
+      `*Email:* ${details.email}`,
+      ...(details.phone ? [`*Phone:* ${details.phone}`] : []),
+      "",
+      "Could you please confirm availability?",
+    ].join("\n"),
+  );
+}
+
 /** Add-on message specific to an experience. */
 export function experienceWaLink(name: string): string {
   return waLink(
