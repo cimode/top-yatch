@@ -2,26 +2,34 @@
 
 import { useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Upload, X } from "lucide-react";
+import { upload } from "@vercel/blob/client";
+import { isVideoSrc } from "@/data/catalog";
 
 /**
- * Edits a yacht's ordered photo list. The first image is the cover (it
- * leads the carousel). Photos can be added by uploading (→ Vercel Blob)
- * or by pasting a URL; both end up as plain strings in the list.
+ * Edits an ordered media list. The first item is the cover (it leads the
+ * carousel). Media can be added by uploading (→ Vercel Blob, client-side so
+ * large files bypass the 4.5 MB function limit) or by pasting a URL; both
+ * end up as plain strings. With `allowVideos`, .mp4 is accepted too.
  */
 export default function ImageManager({
   images,
   onChange,
   coverLabel = "Portada",
+  allowVideos = false,
 }: {
   images: string[];
   onChange: (next: string[]) => void;
-  /** Badge on the first photo; pass null to hide (e.g. unordered galleries). */
+  /** Badge on the first item; pass null to hide (e.g. unordered galleries). */
   coverLabel?: string | null;
+  /** Allow .mp4 video uploads/URLs alongside images. */
+  allowVideos?: boolean;
 }) {
   const [urlInput, setUrlInput] = useState("");
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  const noun = allowVideos ? "archivo" : "foto";
 
   function addUrl() {
     const u = urlInput.trim();
@@ -58,17 +66,20 @@ export default function ImageManager({
     setUploading(true);
     setError(null);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) {
-        setError(data.error ?? "No se pudo subir la imagen.");
-      } else {
-        onChange([...images, data.url]);
-      }
-    } catch {
-      setError("Error de red al subir la imagen.");
+      // Client-side upload: the file streams straight to Blob (not through the
+      // serverless function), so videos/large images aren't capped at 4.5 MB.
+      const blob = await upload(file.name, file, {
+        access: "public",
+        handleUploadUrl: "/api/admin/upload",
+        contentType: file.type,
+      });
+      onChange([...images, blob.url]);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : `No se pudo subir el ${noun}. Configura Vercel Blob, o pega una URL.`,
+      );
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -84,12 +95,22 @@ export default function ImageManager({
               key={`${src}-${i}`}
               className="group relative overflow-hidden rounded-xl ring-1 ring-white/10"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={src}
-                alt={`Foto ${i + 1}`}
-                className="aspect-[4/3] w-full bg-plum-950 object-cover"
-              />
+              {isVideoSrc(src) ? (
+                <video
+                  src={`${src}#t=0.1`}
+                  preload="metadata"
+                  playsInline
+                  controls
+                  className="aspect-[4/3] w-full bg-plum-950 object-cover"
+                />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={src}
+                  alt={`Elemento ${i + 1}`}
+                  className="aspect-[4/3] w-full bg-plum-950 object-cover"
+                />
+              )}
               {i === 0 && coverLabel && (
                 <span className="ty-overline absolute top-2 left-2 rounded-full bg-plum-950/80 px-2 py-1 text-[9px] text-gold-300">
                   {coverLabel}
@@ -119,7 +140,7 @@ export default function ImageManager({
                 <button
                   type="button"
                   onClick={() => removeAt(i)}
-                  aria-label="Quitar foto"
+                  aria-label="Quitar"
                   className="grid h-7 w-7 place-items-center rounded-md bg-red-500/80 text-white"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -130,8 +151,7 @@ export default function ImageManager({
         </ul>
       ) : (
         <p className="rounded-xl border border-dashed border-white/15 px-4 py-6 text-center text-sm text-plum-300">
-          Sin fotos todavía. El yate se ocultará del sitio hasta que añadas al
-          menos una.
+          Aún no hay {allowVideos ? "contenido" : "fotos"}.
         </p>
       )}
 
@@ -140,18 +160,18 @@ export default function ImageManager({
         <input
           ref={fileRef}
           type="file"
-          accept="image/*"
+          accept={allowVideos ? "image/*,video/mp4" : "image/*"}
           onChange={onFile}
           className="hidden"
-          id="yacht-photo-upload"
+          id="media-upload-input"
         />
         <label
-          htmlFor="yacht-photo-upload"
+          htmlFor="media-upload-input"
           className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-gold-300/40 px-5 py-2.5 font-sans text-[0.6875rem] font-medium tracking-[0.18em] text-gold-300 uppercase transition-colors hover:bg-gold-500/10 aria-disabled:opacity-50"
           aria-disabled={uploading}
         >
           <Upload className="h-4 w-4" />
-          {uploading ? "Subiendo…" : "Subir foto"}
+          {uploading ? "Subiendo…" : `Subir ${noun}`}
         </label>
 
         <div className="flex flex-1 items-center gap-2">
@@ -159,7 +179,7 @@ export default function ImageManager({
             type="url"
             value={urlInput}
             onChange={(e) => setUrlInput(e.target.value)}
-            placeholder="…o pega una URL de imagen"
+            placeholder={`…o pega una URL ${allowVideos ? "(imagen o .mp4)" : "de imagen"}`}
             className="w-full rounded-xl border border-white/15 bg-plum-950/60 px-4 py-2.5 text-sm text-ivory-50 outline-none focus:border-gold-400/60"
             onKeyDown={(e) => {
               if (e.key === "Enter") {

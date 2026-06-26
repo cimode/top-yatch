@@ -1,60 +1,62 @@
 import { NextRequest, NextResponse } from "next/server";
-import { put } from "@vercel/blob";
+import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { isAuthed } from "@/lib/admin-auth";
 
-const MAX_BYTES = 8 * 1024 * 1024; // 8 MB
-
 /**
- * Upload a yacht photo to Vercel Blob and return its public URL.
- * Falls back with a clear message when Blob isn't configured — the admin
- * can always paste an image URL instead.
+ * Token endpoint for CLIENT-SIDE Blob uploads. The browser streams the file
+ * straight to Vercel Blob (not through this function), so videos and large
+ * images aren't limited by the ~4.5 MB serverless request-body cap. We only
+ * mint a short-lived upload token here — and only for an authenticated admin.
+ *
+ * Without BLOB_READ_WRITE_TOKEN the admin can still add media by pasting a URL.
  */
-export async function POST(req: NextRequest) {
-  if (!(await isAuthed())) {
-    return NextResponse.json({ ok: false, error: "No autorizado." }, { status: 401 });
-  }
-
+export async function POST(req: NextRequest): Promise<NextResponse> {
   if (!process.env.BLOB_READ_WRITE_TOKEN) {
     return NextResponse.json(
       {
-        ok: false,
         error:
-          "La subida de imágenes necesita Vercel Blob. Define BLOB_READ_WRITE_TOKEN, o pega una URL de imagen.",
+          "La subida necesita Vercel Blob (BLOB_READ_WRITE_TOKEN). Pega una URL en su lugar.",
       },
       { status: 501 },
     );
   }
 
-  let form: FormData;
+  let body: HandleUploadBody;
   try {
-    form = await req.formData();
+    body = (await req.json()) as HandleUploadBody;
   } catch {
-    return NextResponse.json({ ok: false, error: "Formulario inválido." }, { status: 400 });
-  }
-
-  const file = form.get("file");
-  if (!(file instanceof File)) {
-    return NextResponse.json({ ok: false, error: "No se recibió ningún archivo." }, { status: 400 });
-  }
-  if (!file.type.startsWith("image/")) {
-    return NextResponse.json({ ok: false, error: "Solo se permiten imágenes." }, { status: 400 });
-  }
-  if (file.size > MAX_BYTES) {
-    return NextResponse.json({ ok: false, error: "Imagen demasiado grande (máx. 8 MB)." }, { status: 400 });
+    return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 });
   }
 
   try {
-    const safeName = (file.name || "photo").replace(/[^a-zA-Z0-9._-]/g, "_");
-    const blob = await put(`yachts/${safeName}`, file, {
-      access: "public",
-      addRandomSuffix: true,
-      contentType: file.type,
+    const json = await handleUpload({
+      body,
+      request: req,
+      onBeforeGenerateToken: async () => {
+        // Runs for the visitor-initiated token request (carries the cookie).
+        if (!(await isAuthed())) throw new Error("No autorizado.");
+        return {
+          allowedContentTypes: [
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "image/gif",
+            "image/avif",
+            "video/mp4",
+          ],
+          addRandomSuffix: true,
+          maximumSizeInBytes: 200 * 1024 * 1024, // 200 MB
+        };
+      },
+      // Vercel calls this server-to-server after the upload; nothing to do —
+      // the client already has the URL and saves it via the editor's POST.
+      onUploadCompleted: async () => {},
     });
-    return NextResponse.json({ ok: true, url: blob.url });
+    return NextResponse.json(json);
   } catch (err) {
     return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : String(err) },
-      { status: 500 },
+      { error: err instanceof Error ? err.message : "Error de subida." },
+      { status: 400 },
     );
   }
 }

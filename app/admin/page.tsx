@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import type { Yacht } from "@/data/catalog";
-import { TOP_CLIENT_PHOTOS } from "@/data/catalog";
+import type { ClientMedia, Yacht } from "@/data/catalog";
+import { TOP_CLIENT_MEDIA } from "@/data/catalog";
 import { isAdminConfigured, isAuthed } from "@/lib/admin-auth";
-import { fetchBrevoYachtsFresh, fetchTopClientPhotosFresh } from "@/lib/brevo";
+import { fetchBrevoYachtsFresh, fetchTopClientMediaFresh } from "@/lib/brevo";
 import LoginForm from "@/components/admin/LoginForm";
 import AdminApp from "@/components/admin/AdminApp";
 
@@ -35,16 +35,16 @@ export default async function AdminPage() {
   }
 
   let yachts: Yacht[];
-  let clients: string[] = TOP_CLIENT_PHOTOS;
+  let clients: ClientMedia[] = TOP_CLIENT_MEDIA;
   let loadError: string | null = null;
   try {
     const [y, c] = await Promise.all([
       fetchBrevoYachtsFresh(),
-      fetchTopClientPhotosFresh(),
+      fetchTopClientMediaFresh(),
     ]);
     yachts = y;
     // Seed the editor with the current default when none saved yet.
-    clients = c.length > 0 ? c : TOP_CLIENT_PHOTOS;
+    clients = c.length > 0 ? c : TOP_CLIENT_MEDIA;
   } catch (err) {
     yachts = [];
     loadError = err instanceof Error ? err.message : String(err);

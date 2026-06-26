@@ -2,20 +2,21 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { isAuthed } from "@/lib/admin-auth";
 import {
-  fetchTopClientPhotosFresh,
-  saveTopClientPhotos,
+  fetchTopClientMediaFresh,
+  saveTopClientMedia,
   YACHTS_CACHE_TAG,
 } from "@/lib/brevo";
+import { normalizeInstagram, type ClientMedia } from "@/data/catalog";
 
 const unauthorized = () =>
   NextResponse.json({ ok: false, error: "No autorizado." }, { status: 401 });
 
-/** Current Top Clients photos, fresh from Brevo. */
+/** Current Top Clients media, fresh from Brevo. */
 export async function GET() {
   if (!(await isAuthed())) return unauthorized();
   try {
-    const photos = await fetchTopClientPhotosFresh();
-    return NextResponse.json({ ok: true, photos });
+    const media = await fetchTopClientMediaFresh();
+    return NextResponse.json({ ok: true, media });
   } catch (err) {
     return NextResponse.json(
       { ok: false, error: err instanceof Error ? err.message : String(err) },
@@ -24,7 +25,7 @@ export async function GET() {
   }
 }
 
-/** Replace the Top Clients gallery. Body: { photos: string[] }. */
+/** Replace the Top Clients gallery. Body: { media: ClientMedia[] }. */
 export async function POST(req: NextRequest) {
   if (!(await isAuthed())) return unauthorized();
 
@@ -35,22 +36,35 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "JSON inválido." }, { status: 400 });
   }
 
-  const raw = (body as { photos?: unknown })?.photos;
+  const raw = (body as { media?: unknown })?.media;
   if (!Array.isArray(raw)) {
     return NextResponse.json(
-      { ok: false, error: "Se esperaba un arreglo 'photos'." },
+      { ok: false, error: "Se esperaba un arreglo 'media'." },
       { status: 422 },
     );
   }
-  // Keep only valid https URLs or local /public paths.
-  const photos = raw
-    .map((x) => (typeof x === "string" ? x.trim() : ""))
-    .filter((s) => s.startsWith("/") || /^https:\/\/.+/i.test(s));
+
+  const media: ClientMedia[] = [];
+  for (const item of raw) {
+    const src =
+      item && typeof item === "object" && typeof item.src === "string"
+        ? item.src.trim()
+        : typeof item === "string"
+          ? item.trim()
+          : "";
+    // Keep only valid https URLs or local /public paths.
+    if (!(src.startsWith("/") || /^https:\/\/.+/i.test(src))) continue;
+    const ig =
+      item && typeof item === "object" && typeof item.instagram === "string"
+        ? normalizeInstagram(item.instagram)
+        : "";
+    media.push(ig ? { src, instagram: ig } : { src });
+  }
 
   try {
-    await saveTopClientPhotos(photos);
+    await saveTopClientMedia(media);
     revalidateTag(YACHTS_CACHE_TAG);
-    return NextResponse.json({ ok: true, photos });
+    return NextResponse.json({ ok: true, media });
   } catch (err) {
     return NextResponse.json(
       { ok: false, error: err instanceof Error ? err.message : String(err) },

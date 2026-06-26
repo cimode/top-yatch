@@ -16,7 +16,12 @@
    data/catalog.ts — so it never goes blank.
    ============================================================ */
 
-import { YACHTS, type Yacht } from "@/data/catalog";
+import {
+  YACHTS,
+  normalizeInstagram,
+  type ClientMedia,
+  type Yacht,
+} from "@/data/catalog";
 
 const BREVO_BASE = "https://api.brevo.com/v3";
 const API_KEY = process.env.BREVO_API_KEY;
@@ -336,11 +341,42 @@ export async function deleteYachtFromBrevo(slug: string): Promise<void> {
 /* ---- Top Clients gallery (home page, stored as a reserved product) --- */
 
 /**
- * The editable "Top Clients" photo strip, cached + tagged like the
- * catalog. Returns null when not configured/absent/empty so callers fall
- * back to the static default in data/catalog.ts.
+ * Decode the reserved product's media list. Reads the current object form
+ * (JSON of {src, instagram}) and the legacy plain-string-array form, so old
+ * data still loads after the schema change.
  */
-export async function fetchTopClientPhotos(): Promise<string[] | null> {
+function decodeClientMedia(value: unknown): ClientMedia[] {
+  if (typeof value !== "string" || !value.trim()) return [];
+  try {
+    const parsed = JSON.parse(value);
+    if (Array.isArray(parsed)) {
+      return parsed
+        .map((x): ClientMedia | null => {
+          if (typeof x === "string") {
+            const s = x.trim();
+            return s ? { src: s } : null;
+          }
+          if (x && typeof x === "object" && typeof x.src === "string" && x.src.trim()) {
+            const ig =
+              typeof x.instagram === "string" ? normalizeInstagram(x.instagram) : "";
+            return ig ? { src: x.src.trim(), instagram: ig } : { src: x.src.trim() };
+          }
+          return null;
+        })
+        .filter((m): m is ClientMedia => m !== null);
+    }
+  } catch {
+    // Not JSON — fall through to the legacy separator format.
+  }
+  return decodeList(value).map((src) => ({ src }));
+}
+
+/**
+ * The editable "Top Clients" strip, cached + tagged like the catalog.
+ * Returns null when not configured/absent/empty so callers fall back to the
+ * static default in data/catalog.ts.
+ */
+export async function fetchTopClientMedia(): Promise<ClientMedia[] | null> {
   if (!API_KEY) return null;
   try {
     const res = await fetch(`${BREVO_BASE}/products/${SITE_CLIENTS_ID}`, {
@@ -354,16 +390,16 @@ export async function fetchTopClientPhotos(): Promise<string[] | null> {
     }
     const p: BrevoProduct = await res.json();
     if (p.isDeleted) return null;
-    const photos = decodeList(p.metaInfo?.images);
-    return photos.length > 0 ? photos : null;
+    const media = decodeClientMedia(p.metaInfo?.images);
+    return media.length > 0 ? media : null;
   } catch (err) {
     console.error("[brevo] GET top-clients error", err);
     return null;
   }
 }
 
-/** Uncached Top Clients photos for the admin (empty array if none). */
-export async function fetchTopClientPhotosFresh(): Promise<string[]> {
+/** Uncached Top Clients media for the admin (empty array if none). */
+export async function fetchTopClientMediaFresh(): Promise<ClientMedia[]> {
   if (!API_KEY) throw new Error("BREVO_API_KEY is not set");
   const res = await fetch(`${BREVO_BASE}/products/${SITE_CLIENTS_ID}`, {
     headers: { "api-key": API_KEY, accept: "application/json" },
@@ -374,13 +410,13 @@ export async function fetchTopClientPhotosFresh(): Promise<string[]> {
     throw new Error(`GET top-clients -> ${res.status}: ${await res.text()}`);
   }
   const p: BrevoProduct = await res.json();
-  return p.isDeleted ? [] : decodeList(p.metaInfo?.images);
+  return p.isDeleted ? [] : decodeClientMedia(p.metaInfo?.images);
 }
 
 /** Save the Top Clients gallery (admin). Upserts the reserved product. */
-export async function saveTopClientPhotos(images: string[]): Promise<void> {
+export async function saveTopClientMedia(media: ClientMedia[]): Promise<void> {
   if (!API_KEY) throw new Error("BREVO_API_KEY is not set");
-  const cover = images[0];
+  const cover = media[0]?.src;
   await brevoPost("/products/batch", {
     products: [
       {
@@ -390,7 +426,7 @@ export async function saveTopClientPhotos(images: string[]): Promise<void> {
         price: 0,
         isDeleted: false,
         imageUrl: cover ? absoluteUrl(cover) : undefined,
-        metaInfo: { images: encodeList(images) },
+        metaInfo: { images: JSON.stringify(media) },
       },
     ],
     updateEnabled: true,

@@ -266,18 +266,49 @@ export const OCCASIONS = [
   "World Cup 2026",
 ];
 
+/** A Top Clients tile: an image or .mp4 video, with an optional IG handle. */
+export interface ClientMedia {
+  src: string;
+  /** Bare Instagram handle (no "@", no URL), e.g. "dababy". */
+  instagram?: string;
+}
+
+/** True when a Top Clients media item is a video (rendered as <video>). */
+export function isVideoSrc(src: string): boolean {
+  return /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(src);
+}
+
+/** Normalize a pasted Instagram URL or "@handle" to a bare handle. */
+export function normalizeInstagram(input: string): string {
+  const s = input.trim();
+  if (!s) return "";
+  const m = s.match(/instagram\.com\/([^/?#\s]+)/i);
+  const raw = m ? m[1] : s;
+  return raw.replace(/^@+/, "").replace(/\/+$/, "").trim();
+}
+
+/** Full profile URL for a bare handle. */
+export function instagramUrl(handle: string): string {
+  return `https://instagram.com/${handle}`;
+}
+
 /**
  * Default "Top Clients" gallery — the happy-guests strip on the home page.
- * Editable from /admin (stored in Brevo); these local /public photos are
- * the fallback shown when nothing has been set there yet.
+ * Mixed media: images (.webp) and videos (.mp4), each with the guest's
+ * Instagram handle. Editable from /admin (stored in Brevo); this is the
+ * fallback shown when nothing has been set there yet. Videos play
+ * paused-by-default, with sound on click — see ClientsCarousel.
  */
-export const TOP_CLIENT_PHOTOS: string[] = [
-  "/top_clients/annuel.webp",
-  "/top_clients/bbaby.webp",
-  "/top_clients/camilo.webp",
-  "/top_clients/duelogroup.webp",
-  "/top_clients/leonard_williams.webp",
-  "/top_clients/pdiddy.webp",
+export const TOP_CLIENT_MEDIA: ClientMedia[] = [
+  { src: "/top_clients_videos/client.mp4" },
+  { src: "/top_clients/annuel.webp", instagram: "anuel" },
+  { src: "/top_clients/bbaby.webp", instagram: "dababy" },
+  { src: "/top_clients_videos/client_2.mp4" },
+  { src: "/top_clients/camilo.webp", instagram: "camilo" },
+  { src: "/top_clients/duelogroup.webp", instagram: "thegroupduelo" },
+  { src: "/top_clients_videos/client_3.mp4" },
+  { src: "/top_clients/leonard_williams.webp", instagram: "leonardwilliams" },
+  { src: "/top_clients/pdiddy.webp", instagram: "diddy" },
 ];
 
 export const FAQS: { q: string; a: string }[] = [

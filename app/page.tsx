@@ -8,22 +8,22 @@ import WorldCupBanner from "@/components/WorldCupBanner";
 import FaqSection from "@/components/FaqSection";
 import ContactFooter from "@/components/ContactFooter";
 import { getVisibleYachts } from "@/lib/yachts";
-import { getTopClientPhotos } from "@/lib/site-content";
+import { getTopClientMedia } from "@/lib/site-content";
 
 /** Re-pull the catalog from Brevo at most every 10 minutes. */
 export const revalidate = 600;
 
 export default async function Home() {
-  const [yachts, clientPhotos] = await Promise.all([
+  const [yachts, clientMedia] = await Promise.all([
     getVisibleYachts(),
-    getTopClientPhotos(),
+    getTopClientMedia(),
   ]);
   return (
     <>
       <Navbar />
       <main>
         <Hero />
-        <ClientsCarousel photos={clientPhotos} />
+        <ClientsCarousel media={clientMedia} />
         <FleetSection yachts={yachts} />
         <ExperiencesSection />
         <LuxuryCollection />

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ExternalLink, Images, LogOut, Pencil, Plus, Trash2 } from "lucide-react";
-import type { Yacht } from "@/data/catalog";
+import type { ClientMedia, Yacht } from "@/data/catalog";
 import { formatPrice } from "@/data/catalog";
 import type { YachtInput } from "@/lib/yacht-form";
 import YachtEditor from "./YachtEditor";
@@ -21,12 +21,12 @@ export default function AdminApp({
   loadError,
 }: {
   initialYachts: Yacht[];
-  initialClients: string[];
+  initialClients: ClientMedia[];
   loadError: string | null;
 }) {
   const router = useRouter();
   const [yachts, setYachts] = useState<Yacht[]>(initialYachts);
-  const [clients, setClients] = useState<string[]>(initialClients);
+  const [clients, setClients] = useState<ClientMedia[]>(initialClients);
   const [view, setView] = useState<View>({ mode: "list" });
   const [saving, setSaving] = useState(false);
   const [formErrors, setFormErrors] = useState<string[] | null>(null);
@@ -98,23 +98,23 @@ export default function AdminApp({
     }
   }
 
-  async function saveClients(photos: string[]) {
+  async function saveClients(media: ClientMedia[]) {
     setSaving(true);
     setClientsError(null);
     try {
       const res = await fetch("/api/admin/clients", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ photos }),
+        body: JSON.stringify({ media }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {
         setClientsError(data.error ?? "No se pudo guardar.");
         return;
       }
-      setClients(data.photos as string[]);
+      setClients(data.media as ClientMedia[]);
       setView({ mode: "list" });
-      setToast("Fotos de Top Clients guardadas");
+      setToast("Top Clients guardado");
     } catch {
       setClientsError("Error de red. Inténtalo de nuevo.");
     } finally {
