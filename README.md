@@ -60,7 +60,7 @@ images: [
 ```
 
 Any entry left as an empty string `""` keeps rendering the branded plum
-placeholder slide, so you can migrate photos yacht-by-yacht.
+placeholder slides, so you can migrate photos yacht-by-yacht.
 
 Recommended: landscape photos, ~1600×1200 (4:3) for cards; the detail page
 crops to a wide cinematic frame automatically.
