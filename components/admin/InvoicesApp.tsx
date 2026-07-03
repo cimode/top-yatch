@@ -10,6 +10,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { Yacht } from "@/data/catalog";
+import { COUNTRIES, DEFAULT_COUNTRY_ISO, countryByIso } from "@/lib/countries";
 
 /* Editable line row: amounts stay strings while typing. */
 interface LineDraft {
@@ -35,7 +36,8 @@ const sumLines = (lines: LineDraft[]): number =>
 export default function InvoicesApp({ yachts }: { yachts: Yacht[] }) {
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
-  const [customerPhone, setCustomerPhone] = useState("");
+  const [countryIso, setCountryIso] = useState(DEFAULT_COUNTRY_ISO);
+  const [phoneNational, setPhoneNational] = useState("");
   const [yachtSlug, setYachtSlug] = useState(
     yachts.length > 0 ? yachts[0].slug : CUSTOM_YACHT,
   );
@@ -71,6 +73,10 @@ export default function InvoicesApp({ yachts }: { yachts: Yacht[] }) {
   const subtotal = useMemo(() => sumLines(charges), [charges]);
   const paid = useMemo(() => sumLines(payments), [payments]);
   const balance = subtotal - paid;
+
+  const customerPhone = phoneNational.trim()
+    ? `${countryByIso(countryIso).dial} ${phoneNational.trim()}`
+    : "";
 
   const payload = () => ({
     customerName,
@@ -194,12 +200,31 @@ export default function InvoicesApp({ yachts }: { yachts: Yacht[] }) {
                   />
                 </Field>
                 <Field label="Teléfono">
-                  <input
-                    className={inputCls}
-                    value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
-                    placeholder="786-512-0997"
-                  />
+                  {/* Same layout as the booking modal: fixed column for the
+                      flag + dial code, the number takes the rest. */}
+                  <div className="grid grid-cols-[5rem_minmax(0,1fr)] gap-2">
+                    <select
+                      aria-label="Indicativo del país"
+                      title={countryByIso(countryIso).name}
+                      value={countryIso}
+                      onChange={(e) => setCountryIso(e.target.value)}
+                      className={`${inputCls} min-w-0 cursor-pointer overflow-hidden px-2 [color-scheme:dark]`}
+                    >
+                      {COUNTRIES.map((c) => (
+                        <option key={c.iso} value={c.iso} title={c.name}>
+                          {c.flag} {c.dial}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      className={`${inputCls} min-w-0`}
+                      type="tel"
+                      inputMode="tel"
+                      value={phoneNational}
+                      onChange={(e) => setPhoneNational(e.target.value)}
+                      placeholder="786 512 0997"
+                    />
+                  </div>
                 </Field>
               </div>
             </section>
@@ -410,13 +435,13 @@ function LinesEditor({
         {lines.map((line, i) => (
           <div key={i} className="flex items-center gap-2">
             <input
-              className={`${inputCls} flex-1`}
+              className={`${lineInputCls} min-w-0 flex-1`}
               value={line.label}
               onChange={(e) => update(i, { label: e.target.value })}
               placeholder={placeholder}
             />
             <input
-              className={`${inputCls} w-32 text-right`}
+              className={`${lineInputCls} w-32 shrink-0 text-right`}
               type="number"
               min="0"
               step="0.01"
@@ -448,6 +473,11 @@ function LinesEditor({
 
 const inputCls =
   "w-full rounded-xl border border-white/15 bg-plum-950/60 px-4 py-2.5 text-ivory-50 outline-none focus:border-gold-400/60";
+
+/* Width-free variant for the charge/payment rows: their widths come from
+   flex-1 / w-32, which the w-full in inputCls would fight against. */
+const lineInputCls =
+  "rounded-xl border border-white/15 bg-plum-950/60 px-4 py-2.5 text-ivory-50 outline-none focus:border-gold-400/60";
 
 function Field({
   label,

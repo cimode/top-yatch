@@ -11,8 +11,18 @@ const nextConfig: NextConfig = {
   // binaries and must stay out of the server bundle.
   serverExternalPackages: ["puppeteer-core", "@sparticuz/chromium"],
   outputFileTracingIncludes: {
-    // The invoice template embeds the brand woff2 fonts read from disk.
-    "/api/admin/invoices": ["./app/fonts/*.woff2"],
+    // The invoice route needs files the tracer can't see statically: the
+    // brand woff2 fonts (read via fs) and @sparticuz/chromium's brotli'd
+    // binaries (resolved at runtime). Both key forms are kept because the
+    // app-router page name this glob is matched against includes /route.
+    "/api/admin/invoices": [
+      "./app/fonts/*.woff2",
+      "./node_modules/@sparticuz/chromium/bin/**",
+    ],
+    "/api/admin/invoices/**": [
+      "./app/fonts/*.woff2",
+      "./node_modules/@sparticuz/chromium/bin/**",
+    ],
   },
 };
 
