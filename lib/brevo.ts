@@ -487,6 +487,61 @@ export async function saveTopClientMedia(media: ClientMedia[]): Promise<void> {
   });
 }
 
+/* ---- Transactional: send an invoice email with PDF attached ---------- */
+
+export interface InvoiceEmailPayload {
+  toEmail: string;
+  toName: string;
+  subject: string;
+  /** Full HTML body (already rendered). */
+  html: string;
+  /** PDF attachment, base64-encoded. */
+  pdfBase64: string;
+  pdfName: string;
+  /** Optional archive copy (e.g. the company inbox). */
+  bcc?: string;
+}
+
+/**
+ * Send one transactional email via Brevo (POST /smtp/email). Requires a
+ * VERIFIED sender in Brevo (BREVO_SENDER_EMAIL). Throws with Brevo's
+ * error body on failure — invoices must never fail silently.
+ */
+export async function sendInvoiceEmail(msg: InvoiceEmailPayload): Promise<void> {
+  if (!API_KEY) throw new Error("BREVO_API_KEY is not set");
+  const senderEmail = process.env.BREVO_SENDER_EMAIL;
+  if (!senderEmail) {
+    throw new Error(
+      "BREVO_SENDER_EMAIL is not set (must be a verified Brevo sender)",
+    );
+  }
+
+  const body: Record<string, unknown> = {
+    sender: {
+      email: senderEmail,
+      name: process.env.BREVO_SENDER_NAME || "Top Yacht Rentals",
+    },
+    to: [{ email: msg.toEmail, name: msg.toName }],
+    subject: msg.subject,
+    htmlContent: msg.html,
+    attachment: [{ name: msg.pdfName, content: msg.pdfBase64 }],
+  };
+  if (msg.bcc) body.bcc = [{ email: msg.bcc }];
+
+  const res = await fetch(`${BREVO_BASE}/smtp/email`, {
+    method: "POST",
+    headers: {
+      "api-key": API_KEY,
+      "content-type": "application/json",
+      accept: "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    throw new Error(`POST /smtp/email -> ${res.status}: ${await res.text()}`);
+  }
+}
+
 /* ---- Leads: register a booking enquiry as a Brevo contact ----------- */
 
 /** A booking enquiry captured by the modal before the WhatsApp hand-off. */

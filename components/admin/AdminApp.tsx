@@ -2,7 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ExternalLink, Images, LogOut, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  ExternalLink,
+  FileText,
+  Images,
+  LogOut,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import type { ClientMedia, Yacht } from "@/data/catalog";
 import { formatPrice } from "@/data/catalog";
 import type { YachtInput } from "@/lib/yacht-form";
@@ -154,6 +162,12 @@ export default function AdminApp({
             </h1>
           </div>
           <div className="flex items-center gap-2">
+            <a
+              href="/admin/invoices"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-4 py-2 text-xs tracking-[0.1em] text-plum-100 uppercase hover:border-gold-400/60 hover:text-gold-300"
+            >
+              <FileText className="h-3.5 w-3.5" /> Facturas
+            </a>
             <button
               onClick={startClients}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 px-4 py-2 text-xs tracking-[0.1em] text-plum-100 uppercase hover:border-gold-400/60 hover:text-gold-300"
