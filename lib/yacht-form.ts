@@ -6,7 +6,7 @@
    stays thin and the rules live in one place.
    ============================================================ */
 
-import type { Yacht } from "@/data/catalog";
+import type { IncludedItem, Yacht } from "@/data/catalog";
 
 /** Raw, untrusted shape posted by the admin editor. */
 export interface YachtInput {
@@ -63,6 +63,22 @@ function asStringList(v: unknown): string[] {
   return v.map((x) => (typeof x === "string" ? x.trim() : "")).filter(Boolean);
 }
 
+/** Each row from the admin's included-list editor: `{ label, emoji }`. */
+function asIncludedList(v: unknown): IncludedItem[] {
+  if (!Array.isArray(v)) return [];
+  return v
+    .map((x): IncludedItem | null => {
+      if (!x || typeof x !== "object") return null;
+      const label =
+        "label" in x && typeof x.label === "string" ? x.label.trim() : "";
+      if (!label) return null;
+      const emoji =
+        "emoji" in x && typeof x.emoji === "string" ? x.emoji.trim() : "";
+      return { label, emoji: emoji || "✦" };
+    })
+    .filter((x): x is IncludedItem => x !== null);
+}
+
 /**
  * Validate + normalize. `existingSlug` is passed when editing so the
  * slug (the Brevo product id) is preserved; new yachts get one derived
@@ -108,7 +124,7 @@ export function normalizeYacht(
     price4h: price4h as number,
     tagline: asString(input.tagline),
     description: asString(input.description),
-    included: asStringList(input.included),
+    included: asIncludedList(input.included),
     maxGuests: maxGuests as number,
     minHours: minHours as number,
     location: location || undefined,

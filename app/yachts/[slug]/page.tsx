@@ -100,16 +100,22 @@ export default async function YachtDetailPage({ params }: Props) {
                 <p className="font-display mt-4 text-lg text-gold-300 italic">{yacht.note}</p>
               )}
 
-              {/* Facts */}
-              <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-3">
+              {/* Facts — one row of 3 compact boxes, always side by side */}
+              <div className="mt-10 grid grid-cols-3 gap-2 sm:gap-4">
                 {facts.map(({ icon: Icon, k, v }) => (
                   <div
                     key={k}
-                    className="rounded-[18px] bg-plum-900/70 p-5 ring-1 ring-white/10"
+                    className="min-w-0 rounded-[18px] bg-plum-900/70 p-3 ring-1 ring-white/10 sm:p-5"
                   >
-                    <Icon className="h-6 w-6 text-gold-400" strokeWidth={1.25} aria-hidden />
-                    <p className="font-display mt-3 text-xl font-medium text-ivory-50">{v}</p>
-                    <p className="ty-overline mt-1 text-[10px] text-plum-200">{k}</p>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-gold-500/10 ring-1 ring-gold-500/25 sm:h-11 sm:w-11 sm:rounded-[14px]">
+                      <Icon className="h-4 w-4 text-gold-400 sm:h-5 sm:w-5" strokeWidth={1.25} aria-hidden />
+                    </span>
+                    <p className="font-display mt-2 truncate text-sm font-medium text-ivory-50 sm:mt-3 sm:text-xl">
+                      {v}
+                    </p>
+                    <p className="ty-overline mt-0.5 truncate text-[8px] text-plum-200 sm:text-[10px]">
+                      {k}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -123,13 +129,16 @@ export default async function YachtDetailPage({ params }: Props) {
                 <ul>
                   {yacht.included.map((item) => (
                     <li
-                      key={item}
+                      key={item.label}
                       className="flex items-center gap-3 border-b border-gold-300/15 py-3.5 text-[15px] text-plum-100 last:border-b-0"
                     >
-                      <span aria-hidden className="text-[10px] text-gold-500">
-                        ✦
+                      <span
+                        aria-hidden
+                        className="inline-flex w-5 shrink-0 items-center justify-center text-base leading-none"
+                      >
+                        {item.emoji || "✦"}
                       </span>
-                      {item}
+                      {item.label}
                     </li>
                   ))}
                 </ul>

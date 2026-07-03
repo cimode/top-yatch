@@ -107,6 +107,26 @@ body {
   background: linear-gradient(90deg, transparent, var(--color-gold-500), transparent);
 }
 
+/* Quiet section-to-section divider: a short, low-contrast gold hairline —
+   present enough to mark a seam, faint enough not to compete with content. */
+.ty-section-divider {
+  display: block;
+  height: 1px;
+  width: min(220px, 42%);
+  margin: 0 auto;
+  border: 0;
+  background: linear-gradient(90deg, transparent, rgba(227, 184, 95, 0.32), transparent);
+}
+
+/* Hides the native <details> disclosure triangle so a custom chevron
+   (rotated via the `open` state) is the only expand/collapse indicator. */
+.ty-no-marker {
+  list-style: none;
+}
+.ty-no-marker::-webkit-details-marker {
+  display: none;
+}
+
 /* Plum photo-frame placeholder: dusk-light radial + thin gold inner rule */
 .ty-photo-frame {
   background: radial-gradient(120% 120% at 50% 0%, var(--color-plum-700) 0%, var(--color-plum-850) 55%, var(--color-plum-900) 100%);

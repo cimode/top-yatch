@@ -2,19 +2,9 @@
 
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
-import type { Yacht } from "@/data/catalog";
+import { STANDARD_INCLUSIONS, type IncludedItem, type Yacht } from "@/data/catalog";
 import type { YachtInput } from "@/lib/yacht-form";
 import ImageManager from "./ImageManager";
-
-const INCLUSION_SUGGESTIONS = [
-  "Captain",
-  "Mate",
-  "Fuel",
-  "Water & ice",
-  "Floating mat",
-  "Bluetooth sound system",
-  "Dock fees",
-];
 
 export default function YachtEditor({
   yacht,
@@ -41,16 +31,18 @@ export default function YachtEditor({
   const [tagline, setTagline] = useState(yacht?.tagline ?? "");
   const [description, setDescription] = useState(yacht?.description ?? "");
   const [note, setNote] = useState(yacht?.note ?? "");
-  const [included, setIncluded] = useState<string[]>(
-    yacht?.included ?? [...INCLUSION_SUGGESTIONS],
+  const [included, setIncluded] = useState<IncludedItem[]>(
+    yacht?.included ?? STANDARD_INCLUSIONS.map((x) => ({ ...x })),
   );
   const [images, setImages] = useState<string[]>(yacht?.images ?? []);
 
-  function setIncludedAt(i: number, v: string) {
-    setIncluded((prev) => prev.map((x, idx) => (idx === i ? v : x)));
+  function setIncludedAt(i: number, patch: Partial<IncludedItem>) {
+    setIncluded((prev) =>
+      prev.map((x, idx) => (idx === i ? { ...x, ...patch } : x)),
+    );
   }
-  function addInclusion(value = "") {
-    setIncluded((prev) => [...prev, value]);
+  function addInclusion(item: IncludedItem = { label: "", emoji: "✦" }) {
+    setIncluded((prev) => [...prev, item]);
   }
   function removeInclusion(i: number) {
     setIncluded((prev) => prev.filter((_, idx) => idx !== i));
@@ -69,13 +61,15 @@ export default function YachtEditor({
       tagline,
       description,
       note,
-      included: included.map((s) => s.trim()).filter(Boolean),
+      included: included
+        .map((x) => ({ label: x.label.trim(), emoji: x.emoji.trim() || "✦" }))
+        .filter((x) => x.label),
       images,
     });
   }
 
-  const suggestionsToAdd = INCLUSION_SUGGESTIONS.filter(
-    (s) => !included.some((i) => i.toLowerCase() === s.toLowerCase()),
+  const suggestionsToAdd = STANDARD_INCLUSIONS.filter(
+    (s) => !included.some((i) => i.label.toLowerCase() === s.label.toLowerCase()),
   );
 
   return (
@@ -193,8 +187,18 @@ export default function YachtEditor({
           {included.map((item, i) => (
             <div key={i} className="flex items-center gap-2">
               <input
-                value={item}
-                onChange={(e) => setIncludedAt(i, e.target.value)}
+                value={item.emoji}
+                onChange={(e) => setIncludedAt(i, { emoji: e.target.value })}
+                aria-label="Emoji"
+                placeholder="✦"
+                maxLength={8}
+                className={`${inputCls} w-14 shrink-0 text-center`}
+              />
+              <input
+                value={item.label}
+                onChange={(e) => setIncludedAt(i, { label: e.target.value })}
+                aria-label="Descripción"
+                placeholder="Ej. Fuel"
                 className={inputCls}
               />
               <button
@@ -218,12 +222,12 @@ export default function YachtEditor({
           </button>
           {suggestionsToAdd.map((s) => (
             <button
-              key={s}
+              key={s.label}
               type="button"
-              onClick={() => addInclusion(s)}
+              onClick={() => addInclusion({ ...s })}
               className="rounded-full border border-gold-300/30 px-3 py-1.5 text-xs text-gold-300 hover:bg-gold-500/10"
             >
-              + {s}
+              + {s.emoji} {s.label}
             </button>
           ))}
         </div>

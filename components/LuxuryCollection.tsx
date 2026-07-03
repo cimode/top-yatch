@@ -1,5 +1,4 @@
 import {
-  ArrowUpRight,
   Car,
   Crown,
   Landmark,
@@ -12,6 +11,7 @@ import { LUXURY_COLLECTION, type CollectionTile } from "@/data/catalog";
 import { collectionWaLink } from "@/lib/whatsapp";
 import SectionHead from "@/components/SectionHead";
 import Reveal from "@/components/Reveal";
+import { WhatsAppIcon } from "@/components/WhatsAppButton";
 
 const ICONS: Record<CollectionTile["icon"], LucideIcon> = {
   car: Car,
@@ -23,8 +23,9 @@ const ICONS: Record<CollectionTile["icon"], LucideIcon> = {
 };
 
 /**
- * The broader brand offering — inquire-on-WhatsApp tiles, available
- * on request. Whole tile is the link.
+ * The broader brand offering — a plain, hairline-divided list of
+ * inquire-on-WhatsApp lines: icon, name, WhatsApp button. Whole line
+ * is the link.
  */
 export default function LuxuryCollection() {
   return (
@@ -38,31 +39,30 @@ export default function LuxuryCollection() {
           />
         </Reveal>
 
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="border-t border-white/10">
           {LUXURY_COLLECTION.map((tile, i) => {
             const Icon = ICONS[tile.icon];
             return (
-              <Reveal key={tile.name} delay={Math.min(i % 3, 2) * 0.08}>
+              <Reveal key={tile.name} delay={i * 0.05}>
                 <a
                   href={collectionWaLink(tile.name)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group relative flex h-full flex-col rounded-[20px] bg-[radial-gradient(120%_120%_at_50%_0%,#341e54_0%,#1f1030_60%,#1a0e29_100%)] p-7 ring-1 ring-white/10 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:ring-gold-400/45 hover:shadow-[var(--shadow-dark-md)] motion-reduce:hover:translate-y-0"
+                  className="group flex items-center gap-4 border-b border-white/10 py-5 transition-colors duration-200 hover:bg-white/[0.03]"
                 >
-                  <ArrowUpRight
-                    aria-hidden
+                  <Icon
+                    className="h-6 w-6 shrink-0 text-gold-400 sm:h-7 sm:w-7"
                     strokeWidth={1.25}
-                    className="absolute top-6 right-6 h-5 w-5 text-gold-300 opacity-0 transition-all duration-300 group-hover:opacity-100 motion-reduce:opacity-60"
+                    aria-hidden
                   />
-                  <Icon className="h-9 w-9 text-gold-400" strokeWidth={1} aria-hidden />
-                  <h3 className="font-display mt-5 text-2xl font-medium tracking-tight text-ivory-50">
+                  <h3 className="font-display min-w-0 flex-1 truncate text-xl font-medium tracking-tight text-ivory-50 sm:text-2xl">
                     {tile.name}
                   </h3>
-                  <p className="ty-overline mt-2 text-[10px] text-plum-200">
-                    Available on request
-                  </p>
-                  <span className="mt-6 font-sans text-[0.6875rem] font-medium tracking-[0.16em] text-gold-300 uppercase transition-colors duration-200 group-hover:text-gold-200">
-                    Inquire on WhatsApp
+                  <span
+                    aria-hidden
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-whatsapp/50 text-whatsapp transition-colors duration-200 group-hover:bg-whatsapp group-hover:text-plum-950"
+                  >
+                    <WhatsAppIcon className="h-4 w-4" />
                   </span>
                 </a>
               </Reveal>

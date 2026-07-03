@@ -56,7 +56,7 @@ export default function ClientsCarousel({ media }: { media: ClientMedia[] }) {
   const marqueePaused = paused || activeVideo !== null;
 
   return (
-    <section aria-label="Top clients" className="bg-plum-950 pt-24 pb-16 sm:pt-28">
+    <section aria-label="Top clients" className="bg-plum-950 pt-24 pb-6 sm:pt-28">
       <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
         <Reveal>
           <SectionHead
@@ -69,7 +69,7 @@ export default function ClientsCarousel({ media }: { media: ClientMedia[] }) {
       </div>
 
       <div
-        className="ty-clients__viewport py-12"
+        className="ty-clients__viewport pt-12 pb-6"
         onPointerEnter={() => setPaused(true)}
         onPointerLeave={() => setPaused(false)}
       >

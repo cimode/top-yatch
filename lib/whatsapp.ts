@@ -20,6 +20,8 @@ export interface BookingDetails {
   phone: string;
   /** ISO date ("YYYY-MM-DD") straight from the <input type="date">. */
   date: string;
+  /** Names of selected on-board add-ons (e.g. "Premium Sushi"), if any. */
+  addons: string[];
 }
 
 /** Turns the date input value into a human label (e.g. "Saturday, July 4, 2026"). */
@@ -50,6 +52,9 @@ export function yachtBookingWaLink(
       `*Yacht:* ${yacht.name} (${yacht.lengthFt} ft)`,
       `*Rate:* ${formatPrice(yacht.price4h)} for 4 hours`,
       `*Preferred date:* ${formatBookingDate(details.date)}`,
+      ...(details.addons.length
+        ? [`*Add-ons:* ${details.addons.join(", ")}`]
+        : []),
       "",
       `*Name:* ${details.name}`,
       `*Email:* ${details.email}`,

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
-import { Anchor, Crown, Sparkles, type LucideIcon } from "lucide-react";
+import { Anchor, ChevronRight, Crown, Sparkles, type LucideIcon } from "lucide-react";
 import Button from "@/components/Button";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import { generalWaLink } from "@/lib/whatsapp";
@@ -106,27 +106,32 @@ export default function Hero() {
           </WhatsAppButton>
         </motion.div>
 
-        {/* Services — the offering, from the first screen */}
+        {/* Services — the offering, from the first screen. Horizontal rows
+            (icon + text + chevron) read faster than stacked cards. */}
         <motion.div
           {...enter(0.52)}
-          className="mt-16 grid grid-cols-1 gap-4 sm:grid-cols-3"
+          className="mt-16 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4"
         >
           {SERVICES.map(({ icon: Icon, title, line, href }) => (
             <Link
               key={title}
               href={href}
-              className="group rounded-[20px] bg-white/[0.04] p-6 ring-1 ring-white/10 backdrop-blur-md transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-white/[0.07] hover:ring-gold-400/40 motion-reduce:hover:translate-y-0"
+              className="group flex items-center gap-4 rounded-[20px] bg-white/[0.04] p-5 ring-1 ring-white/10 backdrop-blur-md transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-white/[0.07] hover:ring-gold-400/40 motion-reduce:hover:translate-y-0"
             >
-              <span className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-gold-500/10 ring-1 ring-gold-500/25">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-gold-500/10 ring-1 ring-gold-500/25">
                 <Icon className="h-5 w-5 text-gold-400" strokeWidth={1.25} aria-hidden />
               </span>
-              <h2 className="font-display mt-4 text-xl font-medium tracking-tight text-ivory-50">
-                {title}
-              </h2>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-plum-200">{line}</p>
-              <span className="mt-4 inline-block font-sans text-[0.6875rem] font-medium tracking-[0.18em] text-gold-300 uppercase transition-colors duration-200 group-hover:text-gold-200">
-                Explore ›
+              <span className="min-w-0 flex-1">
+                <h2 className="font-display text-lg font-medium tracking-tight text-ivory-50 sm:text-xl">
+                  {title}
+                </h2>
+                <p className="mt-0.5 text-[13px] leading-snug text-plum-200">{line}</p>
               </span>
+              <ChevronRight
+                aria-hidden
+                strokeWidth={1.5}
+                className="h-5 w-5 shrink-0 text-gold-300 transition-transform duration-300 group-hover:translate-x-0.5"
+              />
             </Link>
           ))}
         </motion.div>

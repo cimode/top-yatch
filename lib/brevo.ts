@@ -17,9 +17,11 @@
    ============================================================ */
 
 import {
+  STANDARD_INCLUSIONS,
   YACHTS,
   normalizeInstagram,
   type ClientMedia,
+  type IncludedItem,
   type Yacht,
 } from "@/data/catalog";
 
@@ -119,6 +121,56 @@ function decodeList(value: unknown): string[] {
     .filter(Boolean);
 }
 
+/** Default emoji per well-known inclusion label — upgrades legacy
+    plain-string "included" data (from before this schema) without asking
+    the admin to re-pick every yacht's glyphs. */
+const DEFAULT_INCLUSION_EMOJI: Record<string, string> = Object.fromEntries(
+  STANDARD_INCLUSIONS.map((i) => [i.label.toLowerCase(), i.emoji]),
+);
+
+function emojiForLabel(label: string): string {
+  return DEFAULT_INCLUSION_EMOJI[label.trim().toLowerCase()] ?? "✦";
+}
+
+/** Serialize the "what's included" list for metaInfo. */
+function encodeIncluded(items: IncludedItem[]): string {
+  return JSON.stringify(items);
+}
+
+/** Parse the "what's included" list. Reads the current {label,emoji} JSON
+    form and upgrades the legacy plain-string-array form (pre-emoji schema),
+    assigning each known label its default emoji. */
+function decodeIncluded(value: unknown): IncludedItem[] {
+  if (typeof value !== "string" || !value.trim()) return [];
+  try {
+    const parsed = JSON.parse(value);
+    if (Array.isArray(parsed)) {
+      return parsed
+        .map((x): IncludedItem | null => {
+          if (typeof x === "string") {
+            const label = x.trim();
+            return label ? { label, emoji: emojiForLabel(label) } : null;
+          }
+          if (x && typeof x === "object" && typeof x.label === "string" && x.label.trim()) {
+            const emoji =
+              typeof x.emoji === "string" && x.emoji.trim()
+                ? x.emoji.trim()
+                : emojiForLabel(x.label);
+            return { label: x.label.trim(), emoji };
+          }
+          return null;
+        })
+        .filter((m): m is IncludedItem => m !== null);
+    }
+  } catch {
+    // Not JSON — fall through to the legacy " | " separator format.
+  }
+  return decodeList(value).map((label) => ({
+    label,
+    emoji: emojiForLabel(label),
+  }));
+}
+
 function yachtToBrevoProduct(y: Yacht): BrevoProduct {
   const cover = y.images[0];
   return {
@@ -138,7 +190,7 @@ function yachtToBrevoProduct(y: Yacht): BrevoProduct {
       lengthFt: y.lengthFt,
       tagline: y.tagline,
       description: y.description,
-      included: encodeList(y.included),
+      included: encodeIncluded(y.included),
       images: encodeList(y.images),
       maxGuests: y.maxGuests,
       minHours: y.minHours,
@@ -174,6 +226,8 @@ function brevoProductToYacht(p: BrevoProduct): Yacht {
     has(key) ? str(meta[key]).trim() || undefined : fb;
   const list = (key: string, fb: string[]) =>
     has(key) ? decodeList(meta[key]) : fb;
+  const includedList = (fb: IncludedItem[]) =>
+    has("included") ? decodeIncluded(meta.included) : fb;
 
   return {
     slug: p.id,
@@ -184,7 +238,7 @@ function brevoProductToYacht(p: BrevoProduct): Yacht {
     price4h: num(p.price, fallback?.price4h ?? 0),
     tagline: text("tagline", fallback?.tagline ?? ""),
     description: text("description", fallback?.description ?? ""),
-    included: list("included", fallback?.included ?? []),
+    included: includedList(fallback?.included ?? []),
     maxGuests: num(meta.maxGuests, fallback?.maxGuests ?? 13),
     minHours: num(meta.minHours, fallback?.minHours ?? 4),
     location: optText("location", fallback?.location),

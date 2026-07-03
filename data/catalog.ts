@@ -4,6 +4,13 @@
    real photos, change this file only — the UI reads from it.
    ============================================================ */
 
+/** One "what's included" line — a short label with its own emoji glyph. */
+export interface IncludedItem {
+  label: string;
+  /** Single emoji shown before the label (e.g. "⛽"). Empty falls back to "✦". */
+  emoji: string;
+}
+
 export interface Yacht {
   slug: string;
   name: string;
@@ -14,7 +21,7 @@ export interface Yacht {
   tagline: string;
   description: string;
   /** Everything aboard, listed on the card and detail page. */
-  included: string[];
+  included: IncludedItem[];
   maxGuests: number;
   minHours: number;
   /** Home port / pickup area. Defaults to Miami when unset. */
@@ -54,15 +61,19 @@ export const BRAND = {
   instagramUrl: "https://instagram.com/topyachtrentalsllc",
 } as const;
 
-/** Standard inclusions across the fleet. */
-const STANDARD_INCLUSIONS = [
-  "Captain",
-  "Mate",
-  "Fuel",
-  "Water & ice",
-  "Floating mat",
-  "Bluetooth sound system",
-  "Dock fees",
+/**
+ * Standard inclusions across the fleet, with a suggested emoji per item.
+ * Exported so the admin editor offers the same suggestions (and the same
+ * default glyphs) instead of keeping a second, driftable copy.
+ */
+export const STANDARD_INCLUSIONS: IncludedItem[] = [
+  { label: "Captain", emoji: "🧑‍✈️" },
+  { label: "Mate", emoji: "🧑‍🤝‍🧑" },
+  { label: "Fuel", emoji: "⛽" },
+  { label: "Water & ice", emoji: "🧊" },
+  { label: "Floating mat", emoji: "🛟" },
+  { label: "Bluetooth sound system", emoji: "🔊" },
+  { label: "Dock fees", emoji: "⚓" },
 ];
 
 /**

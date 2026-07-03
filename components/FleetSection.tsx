@@ -65,7 +65,7 @@ export default function FleetSection({ yachts }: { yachts: Yacht[] }) {
   };
 
   return (
-    <section id="yachts" className="bg-plum-950 py-28">
+    <section id="yachts" className="bg-plum-950 pt-10 pb-28">
       <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
         <Reveal>
           <div className="flex flex-wrap items-end justify-between gap-6">
@@ -147,12 +147,12 @@ function FilterField({
   options: { id: string; label: string }[];
 }) {
   return (
-    <label className="flex items-center gap-3 font-sans text-[0.6875rem] font-medium tracking-[0.2em] text-plum-200 uppercase">
-      {label}
+    <label className="flex w-full items-center gap-3 font-sans text-[0.6875rem] font-medium tracking-[0.2em] text-plum-200 uppercase sm:w-auto">
+      <span className="w-16 shrink-0 whitespace-nowrap sm:w-auto">{label}</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="cursor-pointer rounded-full border border-white/15 bg-plum-900 px-4 py-2 font-sans text-xs tracking-[0.08em] text-ivory-50 uppercase"
+        className="flex-1 cursor-pointer rounded-full border border-white/15 bg-plum-900 px-4 py-2 font-sans text-xs tracking-[0.08em] text-ivory-50 uppercase sm:flex-initial"
       >
         {options.map((o) => (
           <option key={o.id} value={o.id}>

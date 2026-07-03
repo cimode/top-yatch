@@ -9,8 +9,8 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
-import { formatPrice, type Yacht } from "@/data/catalog";
+import { ChevronDown, X } from "lucide-react";
+import { EXPERIENCES, formatPrice, type Yacht } from "@/data/catalog";
 import { yachtBookingWaLink } from "@/lib/whatsapp";
 import { COUNTRIES, DEFAULT_COUNTRY_ISO, countryByIso } from "@/lib/countries";
 import WhatsAppButton from "@/components/WhatsAppButton";
@@ -34,8 +34,18 @@ export default function BookingModal({
 }) {
   const [mounted, setMounted] = useState(false);
   const [countryIso, setCountryIso] = useState(DEFAULT_COUNTRY_ISO);
+  const [addons, setAddons] = useState<Set<string>>(new Set());
   const firstFieldRef = useRef<HTMLInputElement>(null);
   const titleId = useId();
+
+  function toggleAddon(slug: string) {
+    setAddons((prev) => {
+      const next = new Set(prev);
+      if (next.has(slug)) next.delete(slug);
+      else next.add(slug);
+      return next;
+    });
+  }
 
   useEffect(() => setMounted(true), []);
 
@@ -71,6 +81,9 @@ export default function BookingModal({
       email: String(data.get("email") ?? "").trim(),
       phone,
       date: String(data.get("date") ?? ""),
+      addons: EXPERIENCES.filter((exp) => addons.has(exp.slug)).map(
+        (exp) => exp.name,
+      ),
     };
 
     // Register the lead in Brevo without blocking the WhatsApp hand-off —
@@ -118,7 +131,7 @@ export default function BookingModal({
       />
 
       {/* Panel */}
-      <div className="relative max-h-[92vh] w-full max-w-[480px] overflow-y-auto rounded-[24px] border border-white/10 bg-plum-900 p-7 shadow-[var(--shadow-dark-md)] sm:p-8">
+      <div className="relative max-h-[92vh] w-full max-w-[480px] overflow-x-hidden overflow-y-auto rounded-[24px] border border-white/10 bg-plum-900 p-7 shadow-[var(--shadow-dark-md)] sm:p-8">
         <button
           type="button"
           onClick={onClose}
@@ -180,16 +193,20 @@ export default function BookingModal({
           </Field>
 
           <Field label="Phone / WhatsApp" htmlFor={`${titleId}-phone`}>
-            <div className="flex gap-2">
+            {/* Explicit grid: a narrow fixed column for the flag + dial code,
+                minmax(0,1fr) so the number always gets the rest of the row —
+                robust even where a flex item's intrinsic width fights back. */}
+            <div className="grid grid-cols-[5rem_minmax(0,1fr)] gap-2">
               <select
                 aria-label="Country code"
+                title={countryByIso(countryIso).name}
                 value={countryIso}
                 onChange={(e) => setCountryIso(e.target.value)}
-                className={`${inputClass} w-[7.5rem] shrink-0 cursor-pointer px-2 [color-scheme:dark]`}
+                className={`${inputClass} min-w-0 cursor-pointer overflow-hidden px-2 [color-scheme:dark]`}
               >
                 {COUNTRIES.map((c) => (
-                  <option key={c.iso} value={c.iso}>
-                    {c.flag} {c.dial} · {c.name}
+                  <option key={c.iso} value={c.iso} title={c.name}>
+                    {c.flag} {c.dial}
                   </option>
                 ))}
               </select>
@@ -201,7 +218,7 @@ export default function BookingModal({
                 required
                 autoComplete="tel-national"
                 placeholder="300 123 4567"
-                className={`${inputClass} min-w-0 flex-1`}
+                className={`${inputClass} min-w-0`}
               />
             </div>
           </Field>
@@ -216,6 +233,44 @@ export default function BookingModal({
               className={`${inputClass} [color-scheme:dark]`}
             />
           </Field>
+
+          <div>
+            <label className="mb-2 block font-sans text-[0.6875rem] font-medium tracking-[0.18em] text-plum-200 uppercase">
+              Add-ons{" "}
+              <span className="text-plum-400 normal-case tracking-normal">
+                (optional)
+              </span>
+            </label>
+            <details className="group rounded-xl border border-white/15 bg-plum-950/60">
+              <summary className="ty-no-marker flex cursor-pointer items-center justify-between px-4 py-3 font-sans text-sm text-ivory-50">
+                <span>
+                  {addons.size > 0
+                    ? `${addons.size} selected`
+                    : "Select add-ons"}
+                </span>
+                <ChevronDown
+                  aria-hidden
+                  className="h-4 w-4 text-plum-300 transition-transform duration-200 group-open:rotate-180"
+                />
+              </summary>
+              <div className="space-y-1 border-t border-white/10 p-2">
+                {EXPERIENCES.map((exp) => (
+                  <label
+                    key={exp.slug}
+                    className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 transition-colors duration-150 hover:bg-white/5"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={addons.has(exp.slug)}
+                      onChange={() => toggleAddon(exp.slug)}
+                      className="h-4 w-4 shrink-0 accent-gold-500"
+                    />
+                    <span className="text-sm text-ivory-50">{exp.name}</span>
+                  </label>
+                ))}
+              </div>
+            </details>
+          </div>
 
           <WhatsAppButton type="submit" size="lg" className="mt-1 w-full">
             Continue to WhatsApp
