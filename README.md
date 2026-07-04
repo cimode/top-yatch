@@ -4,7 +4,7 @@ Luxury yacht charter marketplace for **Top Yacht Rentals LLC** (Miami).
 Built with Next.js (App Router), TypeScript, Tailwind CSS v4, Framer Motion,
 and lucide-react. Visual language follows the official **Top Yacht Rentals
 Design System**: deep aubergine plum + champagne gold, Cormorant Garamond +
-Jost (self-hosted), letterspaced overlines, gold hairlines, and the ✦ ornament.
+Jost (self-hosted), letterspaced overlines, gold hairlines, and the ✦ ornament..
 
 ## Run it
 
