@@ -29,7 +29,7 @@ const ICONS: Record<CollectionTile["icon"], LucideIcon> = {
  */
 export default function LuxuryCollection() {
   return (
-    <section id="collection" className="bg-plum-950 py-28">
+    <section id="collection" className="bg-plum-950 py-16">
       <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
         <Reveal>
           <SectionHead

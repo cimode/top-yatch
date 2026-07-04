@@ -11,7 +11,7 @@ export default function FaqSection() {
   const [open, setOpen] = useState<number | null>(0);
 
   return (
-    <section id="faq" className="bg-plum-950 py-28">
+    <section id="faq" className="bg-plum-950 py-16">
       <div className="mx-auto max-w-[760px] px-5 sm:px-8">
         <Reveal>
           <SectionHead

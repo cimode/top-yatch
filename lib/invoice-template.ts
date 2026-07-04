@@ -170,6 +170,10 @@ export function renderInvoicePdfHtml(inv: Invoice): string {
   .notes .txt { flex: 1; font-size: 12.5px; line-height: 1.65; color: ${INK}; margin-top: 5px; }
   .thanks { font-family: "Cormorant Garamond", serif; font-style: italic; font-size: 30px; font-weight: 600; color: ${PLUM_900}; white-space: nowrap; }
 
+  /* ---- Cancellation policy (fixed, prints on every invoice) ---- */
+  .policy { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(26,14,41,0.14); font-size: 10.5px; line-height: 1.6; color: ${MUTED}; text-align: center; }
+  .policy b { color: ${GOLD_DEEP}; font-weight: 600; }
+
   /* ---- Footer ---- */
   .ft { margin-top: 20px; border-top: 2px solid ${GOLD}; background: ${PLUM_900}; color: ${GOLD}; text-align: center; padding: 12px 0; font-size: 11px; letter-spacing: 0.4em; text-transform: uppercase; }
 </style>
@@ -272,6 +276,8 @@ export function renderInvoicePdfHtml(inv: Invoice): string {
            </div>`
         : `<div class="notes"><div class="thanks" style="margin:0 auto">Thank&nbsp;You!</div></div>`
     }
+
+    <div class="policy"><b>No refunds.</b> Cancellations made at least 3 days before the rental date receive a credit voucher for the full amount, redeemable within one (1) year from the purchase date. Cancellations within 3 days of the rental date are not eligible for any credit.</div>
   </div>
 
   <div class="ft">&#9875;&nbsp;&nbsp;${esc(COMPANY.name)}&nbsp;&nbsp;&#9875;</div>
@@ -323,6 +329,13 @@ export function renderInvoiceEmailHtml(inv: Invoice): string {
             <p style="margin:24px 0 0;font-size:13px;line-height:1.7;color:#6b5b7d;">
               Questions about your reservation? Reply to this email or call us
               at ${esc(COMPANY.phone)}.
+            </p>
+            <p style="margin:14px 0 0;padding-top:14px;border-top:1px solid #eee7d9;font-size:11px;line-height:1.6;color:#8a7a9b;">
+              <strong style="color:#a06f1f;">No refunds.</strong> Cancellations
+              made at least 3 days before the rental date receive a credit
+              voucher for the full amount, redeemable within one (1) year
+              from the purchase date. Cancellations within 3 days of the
+              rental date are not eligible for any credit.
             </p>
           </td>
         </tr>

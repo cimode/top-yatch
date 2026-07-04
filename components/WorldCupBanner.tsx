@@ -5,7 +5,7 @@ import { worldCupWaLink } from "@/lib/whatsapp";
 /** Seasonal promo — World Cup 2026, as a glowing feature card. */
 export default function WorldCupBanner() {
   return (
-    <section id="worldcup" className="bg-plum-950 py-28">
+    <section id="worldcup" className="bg-plum-950 py-16">
       <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
         <Reveal>
           <div className="relative overflow-hidden rounded-[28px] bg-[radial-gradient(140%_120%_at_20%_-20%,#432a68_0%,#1f1030_55%,#120a1c_100%)] px-6 py-16 text-center ring-1 ring-gold-300/20 sm:px-12 sm:py-20">

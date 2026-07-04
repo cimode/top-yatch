@@ -10,7 +10,7 @@ export default function ContactFooter() {
   return (
     <footer
       id="contact"
-      className="border-t border-white/10 bg-plum-950 pt-24 pb-10 text-plum-100"
+      className="border-t border-white/10 bg-plum-950 pt-16 pb-10 text-plum-100"
     >
       <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
         <Reveal>

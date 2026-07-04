@@ -29,7 +29,7 @@ export default function ExperiencesSection() {
   return (
     <section
       id="experiences"
-      className="bg-[radial-gradient(120%_140%_at_50%_-20%,#27164066,transparent_70%)] py-28"
+      className="bg-[radial-gradient(120%_140%_at_50%_-20%,#27164066,transparent_70%)] py-16"
     >
       <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
         <Reveal>

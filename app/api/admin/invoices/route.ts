@@ -6,7 +6,7 @@ import {
   renderInvoicePdfHtml,
 } from "@/lib/invoice-template";
 import { htmlToPdf } from "@/lib/pdf";
-import { sendInvoiceEmail } from "@/lib/brevo";
+import { markDealReserved, sendInvoiceEmail } from "@/lib/brevo";
 
 /** Chromium cold start + PDF render + Brevo call can exceed the default. */
 export const maxDuration = 60;
@@ -105,11 +105,23 @@ export async function POST(req: NextRequest) {
       // every invoice issued.
       bcc: process.env.INVOICE_BCC_EMAIL || undefined,
     });
+
+    // Invoice sent → move the customer's deal to "Reserved" in the CRM
+    // pipeline. Best-effort: a CRM failure must not report the (already
+    // sent) invoice as failed.
+    const dealReserved = await markDealReserved({
+      email: invoice.customer.email,
+      name: invoice.customer.name,
+      yachtName: invoice.yachtName,
+      amount: invoice.subtotal,
+    });
+
     return NextResponse.json({
       ok: true,
       number: invoice.number,
       sentTo: invoice.customer.email,
       test: false,
+      dealReserved,
     });
   } catch (err) {
     return serverError(err);

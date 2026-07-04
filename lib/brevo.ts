@@ -536,6 +536,9 @@ export async function sendInvoiceEmail(msg: InvoiceEmailPayload): Promise<void> 
       accept: "application/json",
     },
     body: JSON.stringify(body),
+    // Generous budget (PDF attachments upload slowly), but bounded: a hung
+    // send must throw before the function's own 60s kill.
+    signal: AbortSignal.timeout(30_000),
   });
   if (!res.ok) {
     throw new Error(`POST /smtp/email -> ${res.status}: ${await res.text()}`);
@@ -576,6 +579,7 @@ async function getLeadsListId(): Promise<number | null> {
     const res = await fetch(`${BREVO_BASE}/contacts/lists?limit=50`, {
       headers: { "api-key": API_KEY, accept: "application/json" },
       cache: "no-store",
+      signal: crmTimeout(),
     });
     if (!res.ok) return null;
     const data: { lists?: { id: number; name: string }[] } = await res.json();
@@ -667,6 +671,7 @@ export async function createLeadContact(lead: BookingLead): Promise<boolean> {
         "content-type": "application/json",
       },
       body: JSON.stringify(payload),
+      signal: crmTimeout(),
     });
 
   try {
@@ -684,9 +689,371 @@ export async function createLeadContact(lead: BookingLead): Promise<boolean> {
       console.error(`[brevo] create lead failed: ${res.status}`);
       return false;
     }
+    // Contact captured — also open their deal in the bookings pipeline.
+    await ensureLeadDeal(lead);
     return true;
   } catch (err) {
     console.error("[brevo] create lead error", err);
+    return false;
+  }
+}
+
+/* ---- Deals: bookings pipeline (Pipeline de reservas) ------------------ */
+/*
+   The site drives the FIRST two stages of the CRM pipeline automatically:
+     • Web enquiry (booking modal → WhatsApp)  → deal in "Lead"
+     • Invoice sent from /admin/invoices       → deal moves to "Reserved"
+   The remaining stages ("Paid", "In another moment") are moved by hand in
+   Brevo. Everything here is best-effort: a CRM hiccup must never break the
+   visitor flow or an invoice send.
+*/
+
+/** Pipeline + stages, matched by NAME (ids are account-specific and change
+    if the pipeline is ever recreated in Brevo). */
+const DEALS_PIPELINE_NAME = "Pipeline de reservas";
+const DEAL_STAGE_LEAD = "Lead";
+const DEAL_STAGE_RESERVED = "Reserved";
+
+/** Per-request budget for CRM calls. A hung Brevo endpoint must convert
+    into the best-effort failure path, not stall a (already-sent) invoice
+    response or tie up /api/lead lambdas until the platform kills them. */
+const CRM_TIMEOUT_MS = 8000;
+const crmTimeout = () => AbortSignal.timeout(CRM_TIMEOUT_MS);
+
+interface DealsPipeline {
+  id: string;
+  stages: { id: string; name: string }[];
+}
+
+/** Memoized with a TTL: ids go stale if the pipeline is recreated in Brevo,
+    and warm lambdas live for hours — a permanent memo would keep writing
+    dead ids until the instance recycles. */
+const PIPELINE_CACHE_TTL_MS = 10 * 60 * 1000;
+let dealsPipelineCache: { value: DealsPipeline; fetchedAt: number } | null =
+  null;
+
+/** Called when a deal write fails — likely stale ids; re-resolve next call. */
+function invalidateDealsPipelineCache(): void {
+  dealsPipelineCache = null;
+}
+
+async function getDealsPipeline(): Promise<DealsPipeline | null> {
+  if (!API_KEY) return null;
+  if (
+    dealsPipelineCache &&
+    Date.now() - dealsPipelineCache.fetchedAt < PIPELINE_CACHE_TTL_MS
+  ) {
+    return dealsPipelineCache.value;
+  }
+  try {
+    const res = await fetch(`${BREVO_BASE}/crm/pipeline/details/all`, {
+      headers: { "api-key": API_KEY, accept: "application/json" },
+      cache: "no-store",
+      signal: crmTimeout(),
+    });
+    if (!res.ok) return null;
+    const all: {
+      pipeline: string;
+      pipeline_name: string;
+      stages: { id: string; name: string }[];
+    }[] = await res.json();
+    const found =
+      all.find((p) => p.pipeline_name === DEALS_PIPELINE_NAME) ?? all[0];
+    if (!found) return null;
+    dealsPipelineCache = {
+      value: { id: found.pipeline, stages: found.stages },
+      fetchedAt: Date.now(),
+    };
+    return dealsPipelineCache.value;
+  } catch {
+    return null;
+  }
+}
+
+function dealStageId(pipeline: DealsPipeline, name: string): string | null {
+  return (
+    pipeline.stages.find((s) => s.name.toLowerCase() === name.toLowerCase())
+      ?.id ?? null
+  );
+}
+
+async function getContactIdByEmail(email: string): Promise<number | null> {
+  if (!API_KEY) return null;
+  try {
+    const res = await fetch(
+      `${BREVO_BASE}/contacts/${encodeURIComponent(email)}`,
+      {
+        headers: { "api-key": API_KEY, accept: "application/json" },
+        signal: crmTimeout(),
+      },
+    );
+    if (!res.ok) return null;
+    const data: { id?: number } = await res.json();
+    return typeof data.id === "number" ? data.id : null;
+  } catch {
+    return null;
+  }
+}
+
+interface BrevoDeal {
+  id: string;
+  attributes?: Record<string, unknown>;
+  linkedContactsIds?: number[];
+}
+
+/** Every deal in the pipeline linked to the contact. The list endpoint
+    returns ALL the account's deals (every pipeline and stage — closed deals
+    accumulate forever), so we must page through the whole set: a truncated
+    scan would silently look like "no deals" and cause duplicates. Local
+    filtering keeps this robust against filter-param quirks in the CRM API. */
+async function findContactDeals(
+  contactId: number,
+  pipelineId: string,
+): Promise<BrevoDeal[]> {
+  if (!API_KEY) return [];
+  const matches: BrevoDeal[] = [];
+  const limit = 100;
+  try {
+    // Hard cap of 20 pages (2 000 deals) bounds latency on the hot paths.
+    for (let offset = 0, pagesLeft = 20; pagesLeft > 0; offset += limit, pagesLeft--) {
+      const res = await fetch(
+        `${BREVO_BASE}/crm/deals?limit=${limit}&offset=${offset}`,
+        {
+          headers: { "api-key": API_KEY, accept: "application/json" },
+          cache: "no-store",
+          signal: crmTimeout(),
+        },
+      );
+      if (!res.ok) break;
+      const data: { items?: BrevoDeal[] } = await res.json();
+      const items = data.items ?? [];
+      matches.push(
+        ...items.filter(
+          (d) =>
+            (d.linkedContactsIds ?? []).includes(contactId) &&
+            d.attributes?.pipeline === pipelineId,
+        ),
+      );
+      if (items.length < limit) break;
+    }
+  } catch {
+    // Return whatever was gathered — callers treat this as best-effort.
+  }
+  return matches;
+}
+
+/** Newest deal by its created_at attribute. Never trusts array order: Brevo
+    documents newest-first for GET /crm/deals, but the attribute is explicit
+    and survives any future default-sort change. */
+function newestDeal(deals: BrevoDeal[]): BrevoDeal | undefined {
+  if (deals.length === 0) return undefined;
+  const time = (d: BrevoDeal): number => {
+    const raw = d.attributes?.created_at;
+    const t = typeof raw === "string" ? Date.parse(raw) : NaN;
+    return Number.isNaN(t) ? -1 : t;
+  };
+  // Falls back to the FIRST item (documented newest-first) when the
+  // created_at attributes are missing or unparseable.
+  return deals.reduce((best, d) => (time(d) > time(best) ? d : best), deals[0]);
+}
+
+async function createDeal(params: {
+  name: string;
+  pipelineId: string;
+  stageId: string;
+  contactId: number;
+  amount?: number;
+}): Promise<boolean> {
+  if (!API_KEY) return false;
+  try {
+    const res = await fetch(`${BREVO_BASE}/crm/deals`, {
+      method: "POST",
+      headers: {
+        "api-key": API_KEY,
+        "content-type": "application/json",
+        accept: "application/json",
+      },
+      body: JSON.stringify({
+        name: params.name,
+        attributes: {
+          pipeline: params.pipelineId,
+          deal_stage: params.stageId,
+          ...(params.amount !== undefined ? { amount: params.amount } : {}),
+        },
+        linkedContactsIds: [params.contactId],
+      }),
+      signal: crmTimeout(),
+    });
+    if (!res.ok) {
+      // Likely stale pipeline/stage ids — re-resolve on the next call.
+      invalidateDealsPipelineCache();
+      console.error(`[brevo] create deal failed: ${res.status}`);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[brevo] create deal error", err);
+    return false;
+  }
+}
+
+async function patchDeal(
+  dealId: string,
+  attributes: Record<string, unknown>,
+): Promise<boolean> {
+  if (!API_KEY) return false;
+  try {
+    const res = await fetch(`${BREVO_BASE}/crm/deals/${dealId}`, {
+      method: "PATCH",
+      headers: { "api-key": API_KEY, "content-type": "application/json" },
+      body: JSON.stringify({ attributes }),
+      signal: crmTimeout(),
+    });
+    if (!res.ok) {
+      // Likely stale stage ids — re-resolve on the next call.
+      invalidateDealsPipelineCache();
+      console.error(`[brevo] patch deal failed: ${res.status}`);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[brevo] patch deal error", err);
+    return false;
+  }
+}
+
+/** Display name for a deal card, e.g. "Jordan Rivera — Azimut 100ft". */
+function dealName(who: string, yachtName: string): string {
+  return [who, yachtName].filter(Boolean).join(" — ").slice(0, 120);
+}
+
+/** Same-instance guard against the check-then-create race: two /api/lead
+    POSTs for one email milliseconds apart (double-submit) would both see
+    "no deals yet" and both create one. Marked SYNCHRONOUSLY before the
+    first await so concurrent same-instance calls cannot interleave.
+    Cross-instance races remain theoretically possible, acceptable for a
+    best-effort CRM sync. */
+const RECENT_LEAD_DEAL_TTL_MS = 2 * 60 * 1000;
+const recentLeadDeals = new Map<string, number>();
+
+function shouldSkipLeadDeal(email: string): boolean {
+  const key = email.toLowerCase();
+  const now = Date.now();
+  // Opportunistic prune, same pattern as lib/rate-limit.ts.
+  for (const [k, t] of recentLeadDeals) {
+    if (now - t > RECENT_LEAD_DEAL_TTL_MS) recentLeadDeals.delete(k);
+  }
+  if ((recentLeadDeals.get(key) ?? 0) > now - RECENT_LEAD_DEAL_TTL_MS) {
+    return true;
+  }
+  recentLeadDeals.set(key, now);
+  return false;
+}
+
+/**
+ * Open a "Lead" deal for a web enquiry (best-effort, never throws). If the
+ * contact already has ANY deal in the pipeline, this does nothing — a repeat
+ * quote must not demote a Reserved/Paid deal nor pile up duplicates.
+ */
+async function ensureLeadDeal(lead: BookingLead): Promise<void> {
+  try {
+    if (shouldSkipLeadDeal(lead.email)) return;
+
+    const pipeline = await getDealsPipeline();
+    if (!pipeline) return;
+    const leadStage = dealStageId(pipeline, DEAL_STAGE_LEAD);
+    if (!leadStage) return;
+
+    const contactId = await getContactIdByEmail(lead.email);
+    if (contactId === null) return;
+
+    const existing = await findContactDeals(contactId, pipeline.id);
+    if (existing.length > 0) return;
+
+    await createDeal({
+      name: dealName(lead.name || lead.email, lead.yachtName),
+      pipelineId: pipeline.id,
+      stageId: leadStage,
+      contactId,
+    });
+  } catch (err) {
+    console.error("[brevo] ensure lead deal error", err);
+  }
+}
+
+/**
+ * Move the customer's deal to "Reserved" when an invoice is sent. Handles
+ * customers who never used the web form (creates the contact and/or deal).
+ * Never demotes: deals already past Reserved (e.g. "Paid") are left alone
+ * and a NEW Reserved deal is opened instead — a returning customer's new
+ * booking is a new negotiation. Best-effort; returns whether the pipeline
+ * was updated.
+ */
+export async function markDealReserved(params: {
+  email: string;
+  name: string;
+  yachtName: string;
+  /** Total charter value in USD (the invoice subtotal). */
+  amount: number;
+}): Promise<boolean> {
+  try {
+    const pipeline = await getDealsPipeline();
+    if (!pipeline) return false;
+    const reservedStage = dealStageId(pipeline, DEAL_STAGE_RESERVED);
+    if (!reservedStage) return false;
+    const leadStage = dealStageId(pipeline, DEAL_STAGE_LEAD);
+
+    // Invoices may be issued to customers with no prior web contact.
+    let contactId = await getContactIdByEmail(params.email);
+    if (contactId === null) {
+      await fetch(`${BREVO_BASE}/contacts`, {
+        method: "POST",
+        headers: {
+          "api-key": API_KEY as string,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          email: params.email,
+          updateEnabled: true,
+          attributes: { NOMBRE: params.name },
+        }),
+        signal: crmTimeout(),
+      }).catch(() => {});
+      contactId = await getContactIdByEmail(params.email);
+    }
+    if (contactId === null) return false;
+
+    const deals = await findContactDeals(contactId, pipeline.id);
+
+    // Prefer promoting their open Lead (the newest one, if several).
+    const openLead = leadStage
+      ? newestDeal(deals.filter((d) => d.attributes?.deal_stage === leadStage))
+      : undefined;
+    if (openLead) {
+      return patchDeal(openLead.id, {
+        deal_stage: reservedStage,
+        amount: params.amount,
+      });
+    }
+
+    // Already Reserved (e.g. invoice re-sent): just refresh the amount.
+    const reserved = newestDeal(
+      deals.filter((d) => d.attributes?.deal_stage === reservedStage),
+    );
+    if (reserved) {
+      return patchDeal(reserved.id, { amount: params.amount });
+    }
+
+    // No open Lead/Reserved deal → a fresh booking; open it as Reserved.
+    return createDeal({
+      name: dealName(params.name || params.email, params.yachtName),
+      pipelineId: pipeline.id,
+      stageId: reservedStage,
+      contactId,
+      amount: params.amount,
+    });
+  } catch (err) {
+    console.error("[brevo] mark deal reserved error", err);
     return false;
   }
 }

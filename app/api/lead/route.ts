@@ -46,6 +46,14 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Second layer keyed by email: the IP bucket is per warm instance, so a
+  // burst that fans out across lambdas could otherwise spray CRM deals.
+  const emailKey = `lead-email:${email.toLowerCase()}`;
+  if (isRateLimited(emailKey, 5, WINDOW_MS).limited) {
+    return NextResponse.json({ ok: false, error: "rate limited" }, { status: 429 });
+  }
+  recordFailure(emailKey, WINDOW_MS);
+
   await createLeadContact({
     name: str(d.name, 120),
     email,

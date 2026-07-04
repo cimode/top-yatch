@@ -65,7 +65,7 @@ export default function FleetSection({ yachts }: { yachts: Yacht[] }) {
   };
 
   return (
-    <section id="yachts" className="bg-plum-950 pt-10 pb-28">
+    <section id="yachts" className="bg-plum-950 pt-10 pb-16">
       <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
         <Reveal>
           <div className="flex flex-wrap items-end justify-between gap-6">

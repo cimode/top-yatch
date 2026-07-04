@@ -36,6 +36,10 @@ export default function BookingModal({
   const [countryIso, setCountryIso] = useState(DEFAULT_COUNTRY_ISO);
   const [addons, setAddons] = useState<Set<string>>(new Set());
   const firstFieldRef = useRef<HTMLInputElement>(null);
+  // Submit-once latch: the popup-blocked fallback leaves the modal open and
+  // interactive while the WhatsApp navigation commits, so without this a
+  // second tap would fire a duplicate lead POST.
+  const submittedRef = useRef(false);
   const titleId = useId();
 
   function toggleAddon(slug: string) {
@@ -52,6 +56,7 @@ export default function BookingModal({
   // While open: focus the first field, lock body scroll, close on Escape.
   useEffect(() => {
     if (!open) return;
+    submittedRef.current = false; // re-arm the submit latch on each open
     firstFieldRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -71,6 +76,8 @@ export default function BookingModal({
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (submittedRef.current) return;
+    submittedRef.current = true;
     const data = new FormData(e.currentTarget);
     const country = countryByIso(countryIso);
     const nationalNumber = String(data.get("phone") ?? "").replace(/\D/g, "");
