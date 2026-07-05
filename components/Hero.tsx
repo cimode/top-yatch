@@ -24,7 +24,7 @@ const SERVICES: {
   {
     icon: Sparkles,
     title: "On-Board Experiences",
-    line: "Décor, premium sushi, celebrations — delivered to your deck.",
+    line: "Jet ski, décor, sushi & pizza — delivered to your deck.",
     href: "/#experiences",
   },
   {

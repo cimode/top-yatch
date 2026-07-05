@@ -40,8 +40,10 @@ export interface Experience {
   slug: string;
   name: string;
   description: string;
-  /** lucide-react icon name, resolved in the Experiences section. */
-  icon: "sparkles" | "utensils" | "pizza" | "cake" | "gift" | "concierge";
+  /** Display price, e.g. "$250" or "$150/hr". */
+  price: string;
+  /** Emoji glyph(s) shown beside the name, e.g. "🍣🍕". */
+  emoji: string;
 }
 
 export interface CollectionTile {
@@ -218,43 +220,28 @@ export const VISIBLE_YACHTS: Yacht[] = YACHTS.filter(
   (y) => y.images.length > 0,
 );
 
+/** On-board add-ons — order here is the display order everywhere. */
 export const EXPERIENCES: Experience[] = [
+  {
+    slug: "jetsky",
+    name: "Jetsky",
+    price: "$150/hr",
+    emoji: "🚤",
+    description: "High-speed fun on the bay, delivered alongside your yacht.",
+  },
   {
     slug: "decorations",
     name: "Decorations",
+    price: "$250",
+    emoji: "🎈",
     description: "We create the perfect vibe for your special occasion.",
-    icon: "sparkles",
   },
   {
-    slug: "premium-sushi",
-    name: "Premium Sushi",
-    description: "Premium sushi, delivered fresh on board.",
-    icon: "utensils",
-  },
-  {
-    slug: "pizza",
-    name: "Pizza",
-    description: "Hot and delicious pizzas delivered to your yacht.",
-    icon: "pizza",
-  },
-  {
-    slug: "birthday-celebrations",
-    name: "Birthday Celebrations",
-    description: "Make your birthday unforgettable.",
-    icon: "cake",
-  },
-  {
-    slug: "custom-packages",
-    name: "Custom Packages",
-    description:
-      "Choose the package that best fits your celebration — Bachelorette, Birthday, and more.",
-    icon: "gift",
-  },
-  {
-    slug: "full-concierge",
-    name: "Full Concierge",
-    description: "We take care of every detail so you just enjoy.",
-    icon: "concierge",
+    slug: "premium-sushi-pizza",
+    name: "Premium Sushi & Pizza",
+    price: "$250",
+    emoji: "🍣🍕",
+    description: "Premium sushi and hot pizzas, delivered fresh on board.",
   },
 ];
 

@@ -89,7 +89,7 @@ export default function BookingModal({
       phone,
       date: String(data.get("date") ?? ""),
       addons: EXPERIENCES.filter((exp) => addons.has(exp.slug)).map(
-        (exp) => exp.name,
+        (exp) => `${exp.name} (${exp.price})`,
       ),
     };
 
@@ -272,7 +272,12 @@ export default function BookingModal({
                       onChange={() => toggleAddon(exp.slug)}
                       className="h-4 w-4 shrink-0 accent-gold-500"
                     />
-                    <span className="text-sm text-ivory-50">{exp.name}</span>
+                    <span className="min-w-0 flex-1 text-sm text-ivory-50">
+                      {exp.emoji} {exp.name}
+                    </span>
+                    <span className="shrink-0 font-display text-sm font-semibold text-gold-400">
+                      {exp.price}
+                    </span>
                   </label>
                 ))}
               </div>

@@ -503,18 +503,60 @@ export interface InvoiceEmailPayload {
 }
 
 /**
+ * Brevo validates the sender address CASE-SENSITIVELY against the stored
+ * record: a sender saved as "Topyachtrentalsllc@…" silently rejects mail
+ * sent as "topyachtrentalsllc@…" ("sender not valid"). Resolve the
+ * configured address against the account's sender list and use Brevo's
+ * exact casing; fall back to the raw value if the lookup fails.
+ */
+const SENDER_CACHE_TTL_MS = 10 * 60 * 1000;
+let senderCache: { configured: string; resolved: string; fetchedAt: number } | null =
+  null;
+
+async function resolveSenderEmail(configured: string): Promise<string> {
+  if (
+    senderCache &&
+    senderCache.configured === configured &&
+    Date.now() - senderCache.fetchedAt < SENDER_CACHE_TTL_MS
+  ) {
+    return senderCache.resolved;
+  }
+  let resolved = configured;
+  try {
+    const res = await fetch(`${BREVO_BASE}/senders`, {
+      headers: { "api-key": API_KEY as string, accept: "application/json" },
+      cache: "no-store",
+      signal: crmTimeout(),
+    });
+    if (res.ok) {
+      const data: { senders?: { email: string; active: boolean }[] } =
+        await res.json();
+      const match = data.senders?.find(
+        (s) => s.email.toLowerCase() === configured.toLowerCase(),
+      );
+      if (match) resolved = match.email;
+    }
+  } catch {
+    // Keep the configured value — the send itself will surface any error.
+  }
+  senderCache = { configured, resolved, fetchedAt: Date.now() };
+  return resolved;
+}
+
+/**
  * Send one transactional email via Brevo (POST /smtp/email). Requires a
  * VERIFIED sender in Brevo (BREVO_SENDER_EMAIL). Throws with Brevo's
  * error body on failure — invoices must never fail silently.
  */
 export async function sendInvoiceEmail(msg: InvoiceEmailPayload): Promise<void> {
   if (!API_KEY) throw new Error("BREVO_API_KEY is not set");
-  const senderEmail = process.env.BREVO_SENDER_EMAIL;
-  if (!senderEmail) {
+  const configuredSender = process.env.BREVO_SENDER_EMAIL;
+  if (!configuredSender) {
     throw new Error(
       "BREVO_SENDER_EMAIL is not set (must be a verified Brevo sender)",
     );
   }
+  const senderEmail = await resolveSenderEmail(configuredSender);
 
   const body: Record<string, unknown> = {
     sender: {
@@ -527,6 +569,10 @@ export async function sendInvoiceEmail(msg: InvoiceEmailPayload): Promise<void> 
     attachment: [{ name: msg.pdfName, content: msg.pdfBase64 }],
   };
   if (msg.bcc) body.bcc = [{ email: msg.bcc }];
+  // Optional: route customer replies to a real inbox (e.g. the business
+  // Gmail) when sending from a domain address like info@topyachtrentals.com.
+  const replyTo = process.env.BREVO_REPLY_TO_EMAIL;
+  if (replyTo) body.replyTo = { email: replyTo };
 
   const res = await fetch(`${BREVO_BASE}/smtp/email`, {
     method: "POST",
