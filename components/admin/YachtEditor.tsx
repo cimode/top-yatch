@@ -192,14 +192,14 @@ export default function YachtEditor({
                 aria-label="Emoji"
                 placeholder="✦"
                 maxLength={8}
-                className={`${inputCls} w-14 shrink-0 text-center`}
+                className={`${inputCls} max-w-14 shrink-0 text-center`}
               />
               <input
                 value={item.label}
                 onChange={(e) => setIncludedAt(i, { label: e.target.value })}
                 aria-label="Descripción"
                 placeholder="Ej. Fuel"
-                className={inputCls}
+                className={`${inputCls} min-w-0 flex-1`}
               />
               <button
                 type="button"
